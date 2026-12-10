@@ -4,31 +4,33 @@ import (
 	"runtime"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
 	"github.com/ntnyq/rivu/internal/session"
 	"github.com/ntnyq/rivu/locales"
 )
 
 type command struct {
 	id, label, accelerator string
+	key                    ui.Key
 	run                    func()
 }
 
 func (a *application) commands() []command {
 	return []command{
-		{"add", locales.MenuAdd(), "CmdOrCtrl+N", func() { a.openAdd(nil) }},
-		{"open", locales.MenuOpenTorrent(), "CmdOrCtrl+O", func() {
+		{"add", locales.MenuAdd(), "CmdOrCtrl+N", ui.KeyN, func() { a.openAdd(nil) }},
+		{"open", locales.MenuOpenTorrent(), "CmdOrCtrl+O", ui.KeyO, func() {
 			if a.quitting || a.shutdownReady {
 				return
 			}
 			a.openAdd(nil)
 			a.add.pickTorrents()
 		}},
-		{"pauseAll", locales.MenuPauseAll(), "", func() { a.execute(session.Command{Kind: session.CommandPauseAll}) }},
-		{"resumeBatch", locales.TransferResumeBatch(), "", func() { a.execute(session.Command{Kind: session.CommandResumeBatch}) }},
-		{"slow", locales.MenuToggleSpeedLimit(), "", a.slowMode},
-		{"main", locales.MenuOpen(), "CmdOrCtrl+1", func() { a.openWindow() }},
-		{"settings", locales.MenuSettings(), "CmdOrCtrl+,", a.openSettings},
-		{"reload", locales.MenuReloadAfterRepair(), "", func() {
+		{"pauseAll", locales.MenuPauseAll(), "", ui.KeyUnknown, func() { a.execute(session.Command{Kind: session.CommandPauseAll}) }},
+		{"resumeBatch", locales.TransferResumeBatch(), "", ui.KeyUnknown, func() { a.execute(session.Command{Kind: session.CommandResumeBatch}) }},
+		{"slow", locales.MenuToggleSpeedLimit(), "", ui.KeyUnknown, a.slowMode},
+		{"main", locales.MenuOpen(), "CmdOrCtrl+1", ui.Key1, func() { a.openWindow() }},
+		{"settings", locales.MenuSettings(), "CmdOrCtrl+,", ui.KeyComma, a.openSettings},
+		{"reload", locales.MenuReloadAfterRepair(), "", ui.KeyUnknown, func() {
 			w := a.openWindow()
 			w.runCommitted(locales.CommonReload(), func() (string, error) {
 				if err := a.store.Reload(); err != nil {
@@ -39,7 +41,7 @@ func (a *application) commands() []command {
 				return locales.CommonReloaded(), err
 			}, nil)
 		}},
-		{"quit", locales.MenuQuit(), "CmdOrCtrl+Q", mygo.App.Quit},
+		{"quit", locales.MenuQuit(), "CmdOrCtrl+Q", ui.KeyQ, mygo.App.Quit},
 	}
 }
 func (a *application) command(id string) {
@@ -67,7 +69,10 @@ func (a *application) menuItems(goos string) []*mygo.MenuItem {
 		{Label: locales.MenuFile(), Submenu: []*mygo.MenuItem{a.menuItem("add"), a.menuItem("open"), a.menuItem("reload"), mygo.Separator(), {Role: mygo.RoleClose, Label: locales.MenuCloseWindow()}}},
 		{Label: locales.MenuEdit(), Submenu: []*mygo.MenuItem{{Role: mygo.RoleUndo, Label: locales.MenuUndo()}, {Role: mygo.RoleRedo, Label: locales.MenuRedo()}, mygo.Separator(), {Role: mygo.RoleCut, Label: locales.MenuCut()}, {Role: mygo.RoleCopy, Label: locales.CommonCopy()}, {Role: mygo.RolePaste, Label: locales.MenuPaste()}, {Role: mygo.RoleSelectAll, Label: locales.MenuSelectAll()}}},
 		{Label: locales.MenuTransfers(), Submenu: []*mygo.MenuItem{a.menuItem("pauseAll"), a.menuItem("resumeBatch"), a.menuItem("slow")}},
-		{Label: locales.MenuView(), Submenu: []*mygo.MenuItem{a.menuItem("main"), {Label: locales.MenuCommandPalette(), Accelerator: "CmdOrCtrl+K", Click: func(*mygo.MenuItem, *mygo.Window) { w := a.openWindow(); w.dispatch(func() { w.paletteOpen = true }) }}, {Role: mygo.RoleToggleFullScreen, Label: locales.MenuFullScreen()}}},
+		{Label: locales.MenuView(), Submenu: []*mygo.MenuItem{a.menuItem("main"), {Label: locales.MenuCommandPalette(), Accelerator: "CmdOrCtrl+K", Click: func(*mygo.MenuItem, *mygo.Window) {
+			w := a.openWindow()
+			w.dispatch(func() { w.commandPalette.Open = true })
+		}}, {Role: mygo.RoleToggleFullScreen, Label: locales.MenuFullScreen()}}},
 		{Role: mygo.RoleWindowMenu, Label: locales.MenuWindow(), Submenu: []*mygo.MenuItem{{Role: mygo.RoleMinimize, Label: locales.MenuMinimize()}, {Role: mygo.RoleZoom, Label: locales.MenuZoom()}, {Role: mygo.RoleFront, Label: locales.MenuBringToFront()}}},
 	}
 	if goos != "darwin" {

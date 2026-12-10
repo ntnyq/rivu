@@ -7,6 +7,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+	uicommand "github.com/egoist/mygo/ui/command"
 	"github.com/ntnyq/rivu/internal/config"
 	"github.com/ntnyq/rivu/internal/files"
 	"github.com/ntnyq/rivu/internal/session"
@@ -15,22 +16,24 @@ import (
 type mainWindow struct {
 	listState ui.ListState
 	*windowBase
-	store                                                                     *config.Store
-	settings                                                                  config.Settings
-	snapshot                                                                  session.Snapshot
-	diskFree, diskTotal                                                       int64
-	sidebarHidden                                                             bool
-	selected                                                                  map[string]bool
-	anchor                                                                    string
-	filter, sort, tab                                                         int
-	search, query                                                             string
-	tagFilter, tagsDraft, tagsTask                                            string
-	fileState                                                                 fileTreeState
-	relocateID, relocatePath                                                  string
-	relocateOpen                                                              bool
-	inspector, paletteOpen, removeOpen, trashFiles, quitConfirm, rememberQuit bool
-	quitRestart                                                               bool
-	removeIDs                                                                 []string
+	store                                                        *config.Store
+	settings                                                     config.Settings
+	snapshot                                                     session.Snapshot
+	diskFree, diskTotal                                          int64
+	sidebarHidden                                                bool
+	selected                                                     map[string]bool
+	anchor                                                       string
+	filter, sort, tab                                            int
+	search                                                       string
+	tagFilter, tagsDraft, tagsTask                               string
+	commandPalette                                               uicommand.State
+	fileTask                                                     string
+	fileState                                                    fileTreeState
+	relocateID, relocatePath                                     string
+	relocateOpen                                                 bool
+	inspector, removeOpen, trashFiles, quitConfirm, rememberQuit bool
+	quitRestart                                                  bool
+	removeIDs                                                    []string
 }
 
 func newWindow(store *config.Store) *mainWindow {

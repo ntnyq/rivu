@@ -10,6 +10,7 @@
 - Second-instance arguments reuse import review. `--config` does not isolate application identity.
 - Login registration uses MyGo `SetOpenAtLogin`; current boolean status is read on opening settings. Quiet login preserves the application session without showing a window only when a Dock/tray recovery entry is available.
 - Notifications use task/completion-epoch IDs. Clicking routes to task selection. Successful display requests are not proof of delivery.
+- Active transfers suppress background throttling on macOS and Windows while the system remains free to sleep. Pausing the last active transfer, quiescing the session, or quitting releases the activity.
 - Suspend saves and quiesces; resume reconciles unchanged durable intent.
 - Quit confirmation and asynchronous saving also guard update restart.
 

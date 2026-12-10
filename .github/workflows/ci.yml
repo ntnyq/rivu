@@ -47,7 +47,7 @@ jobs:
           go tool mygo vet
       - name: Compile Windows and Linux
         run: |
-          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o build/rivu.exe .
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags=mygo_nowebview -o build/rivu.exe .
           GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o build/rivu-linux .
       - name: Build macOS app
         run: go tool mygo build -skip-dmg

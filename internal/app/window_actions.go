@@ -7,7 +7,6 @@ import (
 func (w *mainWindow) selectOnly(id string) {
 	w.selected = map[string]bool{id: true}
 	w.anchor = id
-	w.fileState = fileTreeState{}
 }
 
 func (w *mainWindow) ids() []string {

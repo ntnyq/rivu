@@ -49,7 +49,7 @@ The shortcuts below use macOS notation. On Windows and Linux, use **Ctrl** in pl
 | ⌘,       | Open Settings            |
 | ⌘Q       | Save and quit Rivu       |
 
-The command palette provides another way to find application commands. Pause-all, batch-resume, and speed-limit commands are also available in the **Transfers** menu.
+Type part of a command name in the palette to find it, use the up and down arrow keys to select a result, and press Enter to run it. Escape closes the palette. Commands with shortcuts show them next to their names. Pause-all, batch-resume, and speed-limit commands are also available in the **Transfers** menu.
 
 ## Where your data lives
 

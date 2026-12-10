@@ -42,6 +42,22 @@ func (w *mainWindow) inspectorView(c *ui.Context) {
 				}
 			}
 		})
+		if w.tab == 1 {
+			if t.Metadata == "" {
+				ui.Text(c, locales.FilesPendingMetadata())
+				return
+			}
+			if w.fileTask != t.ID {
+				w.fileTask = t.ID
+				w.fileState = fileTreeState{}
+			}
+			ui.Text(c, locales.FilesBoundaryHint()).FontSize(11).TextColor(theme.TextMuted)
+			fileTree(c, t.Source.Files, &w.fileState, w.app != nil, func(indices []int, priority int) {
+				w.app.execute(session.Command{Kind: session.CommandPriority, IDs: []string{t.ID}, FileIndices: indices, Priority: priority})
+			}).Grow(1).Shrink(1).MinHeight(0)
+			return
+		}
+
 		ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
 			ui.Column(c).Gap(0).Children(func() {
 				switch w.tab {
@@ -147,15 +163,6 @@ func (w *mainWindow) inspectorView(c *ui.Context) {
 						}
 					}
 
-				case 1:
-					if t.Metadata == "" {
-						ui.Text(c, locales.FilesPendingMetadata())
-						return
-					}
-					ui.Text(c, locales.FilesBoundaryHint()).FontSize(11).TextColor(theme.TextMuted)
-					fileTree(c, t.Source.Files, &w.fileState, w.app != nil, func(indices []int, priority int) {
-						w.app.execute(session.Command{Kind: session.CommandPriority, IDs: []string{t.ID}, FileIndices: indices, Priority: priority})
-					})
 				case 2:
 					ui.Text(c, locales.TransferPeerCount(t.Peers))
 					proxy := w.snapshot.PeerProxy

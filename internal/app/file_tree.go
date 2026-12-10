@@ -1,9 +1,8 @@
 package app
 
 import (
-	"fmt"
 	"path"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -12,140 +11,123 @@ import (
 )
 
 type fileTreeState struct {
-	search       string
-	collapsed    map[string]bool
-	page         int
-	paths        []string
-	cachedSearch string
-	rows         []fileRow
+	search        string
+	paths         []string
+	query         string
+	all, filtered *fileOutline
 }
 
-func (s *fileTreeState) visible(files []session.File) []fileRow {
-	changed := s.rows == nil || s.cachedSearch != s.search || len(s.paths) != len(files)
-	if !changed {
-		for i, file := range files {
-			if s.paths[i] != file.Path {
-				changed = true
-				break
-			}
+type fileOutline struct {
+	outline  ui.OutlineState[string]
+	selected int
+	roots    []string
+	nodes    map[string]*fileNode
+}
+
+type fileNode struct {
+	children []string
+	indices  []int
+}
+
+func (s *fileTreeState) visible(files []session.File) *fileOutline {
+	if s.all == nil || !slices.EqualFunc(s.paths, files, func(p string, f session.File) bool { return p == f.Path }) {
+		s.paths = s.paths[:0]
+		for _, file := range files {
+			s.paths = append(s.paths, file.Path)
 		}
+		s.all = buildFileOutline(s.paths, "")
+		s.query = ""
+		s.filtered = nil
 	}
-	if changed {
-		s.paths = make([]string, len(files))
-		for i, file := range files {
-			s.paths[i] = file.Path
-		}
-		s.rows = fileRows(files, s.search, s.collapsed)
-		s.cachedSearch = s.search
-		s.page = 0
+	query := strings.ToLower(strings.TrimSpace(s.search))
+	if query == "" {
+		s.query = ""
+		s.filtered = nil
+		return s.all
 	}
-	return s.rows
+	if query != s.query {
+		s.filtered = buildFileOutline(s.paths, query)
+		s.query = query
+	}
+	return s.filtered
 }
 
-type fileRow struct {
-	name    string
-	indices []int
-	folder  bool
-	depth   int
-}
-
-func fileRows(files []session.File, search string, collapsed map[string]bool) []fileRow {
-	groups := map[string][]int{}
-	query := strings.ToLower(strings.TrimSpace(search))
-	for i, f := range files {
-		if !strings.Contains(strings.ToLower(f.Path), query) {
+func buildFileOutline(paths []string, query string) *fileOutline {
+	tree := &fileOutline{
+		outline:  ui.OutlineState[string]{Generation: 1, Indent: 10},
+		selected: -1,
+		nodes:    make(map[string]*fileNode),
+	}
+	tree.outline.List.Selected = &tree.selected
+	for i, name := range paths {
+		if query != "" && !strings.Contains(strings.ToLower(name), query) {
 			continue
 		}
-		groups[f.Path] = []int{i}
-		for dir := path.Dir(f.Path); dir != "."; dir = path.Dir(dir) {
-			groups[dir] = append(groups[dir], i)
-		}
-	}
-	names := make([]string, 0, len(groups))
-	for name := range groups {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	rows := make([]fileRow, 0, len(names))
-	for _, name := range names {
-		hidden := false
-		if query == "" {
-			for dir := path.Dir(name); dir != "."; dir = path.Dir(dir) {
-				hidden = hidden || collapsed[dir]
+		for current := name; current != "."; current = path.Dir(current) {
+			node := tree.nodes[current]
+			if node == nil {
+				node = &fileNode{}
+				tree.nodes[current] = node
 			}
+			node.indices = append(node.indices, i)
 		}
-		if hidden {
-			continue
-		}
-		indices := groups[name]
-		folder := len(indices) != 1 || files[indices[0]].Path != name
-		rows = append(rows, fileRow{name, indices, folder, strings.Count(name, "/")})
 	}
-	return rows
+	for name := range tree.nodes {
+		if dir := path.Dir(name); dir != "." {
+			parent := tree.nodes[dir]
+			parent.children = append(parent.children, name)
+		} else {
+			tree.roots = append(tree.roots, name)
+		}
+	}
+	slices.Sort(tree.roots)
+	for name, node := range tree.nodes {
+		if node.children != nil {
+			slices.Sort(node.children)
+			tree.outline.Open.Add(name)
+		}
+	}
+	return tree
 }
 
-// Render only a page of file rows so large torrents do not build thousands of
-// native elements. Directory actions apply atomically to all matching descendants.
-func fileTree(c *ui.Context, files []session.File, state *fileTreeState, enabled bool, change func([]int, int)) {
-	if state.collapsed == nil {
-		state.collapsed = map[string]bool{}
-	}
+// A filtered outline contains only matching descendants, including for directory priority changes.
+func fileTree(c *ui.Context, files []session.File, state *fileTreeState, enabled bool, change func([]int, int)) ui.Element {
 	ui.TextInput(c, &state.search).Label(locales.FilesSearch()).Placeholder(locales.FilesSearch())
-	rows := state.visible(files)
-	const pageSize = 60
-	pages := max(1, (len(rows)+pageSize-1)/pageSize)
-	state.page = min(state.page, pages-1)
-	if pages > 1 {
-		ui.Row(c).Gap(6).Children(func() {
-			if ui.Button(c, "←").Label(locales.FilesPreviousPage()).Disabled(state.page == 0).Clicked() {
-				state.page--
+	tree := state.visible(files)
+	labels := [...]string{locales.FilesPrioritySkip(), locales.FilesPriorityNormal(), locales.FilesPriorityHigh()}
+	outline := ui.Outline(c.Key("files"), &tree.outline, tree.roots, func(name string) []string {
+		return tree.nodes[name].children
+	}, func(name string) {
+		indices := tree.nodes[name].indices
+		var size int64
+		priority := files[indices[0]].Priority
+		for _, i := range indices {
+			size += files[i].Size
+			if files[i].Priority != priority {
+				priority = -1
 			}
-			ui.Text(c, fmt.Sprintf("%d / %d", state.page+1, pages)).FontSize(10)
-			if ui.Button(c, "→").Label(locales.FilesNextPage()).Disabled(state.page+1 == pages).Clicked() {
-				state.page++
-			}
-		})
-	}
-	for _, row := range rows[state.page*pageSize : min(len(rows), (state.page+1)*pageSize)] {
-		ui.Column(c).Key(row.name).Padding(5, 0, 5, float32(min(row.depth, 4)*8)).Gap(5).Children(func() {
-			ui.Row(c).Gap(5).Children(func() {
-				if row.folder {
-					label := "−"
-					if state.collapsed[row.name] {
-						label = "+"
-					}
-					if ui.Button(c, label).Label(row.name).Clicked() {
-						state.collapsed[row.name] = !state.collapsed[row.name]
-						state.rows = nil
-					}
-				}
-				ui.Text(c, path.Base(row.name)).FontSize(11).MaxLines(2).Grow(1).MinWidth(0)
-			})
-			var size int64
-			priority := files[row.indices[0]].Priority
-			for _, i := range row.indices {
-				size += files[i].Size
-				if files[i].Priority != priority {
-					priority = -1
-				}
-			}
-			labels := []string{locales.FilesPrioritySkip(), locales.FilesPriorityNormal(), locales.FilesPriorityHigh()}
-			label := locales.FilesPriorityMixed()
-			if priority >= 0 {
-				label = labels[priority]
-			}
+		}
+		label := locales.FilesPriorityMixed()
+		if priority >= 0 && priority < len(labels) {
+			label = labels[priority]
+		}
+		ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
+			ui.Text(c, path.Base(name)).FontSize(11).SingleLine().Tooltip(name)
 			ui.Row(c).Gap(6).Children(func() {
 				ui.Text(c, bytes(size)).FontSize(10).Grow(1)
-				menuControl(c, row.name+" "+locales.FilesPriorityLabel(), label).Disabled(!enabled).Menu(func(m *ui.Menu) {
+				menuControl(c, name+" "+locales.FilesPriorityLabel(), label).Disabled(!enabled).Menu(func(m *ui.Menu) {
 					for i, label := range labels {
 						if m.Item(label).Checked(priority == i).Chosen() {
-							change(row.indices, i)
+							change(indices, i)
 						}
 					}
 				})
 			})
 		})
-	}
+	})
+	const previewRows = 5
+	rowHeight := c.Theme().Space(2) + 40
+	return outline.Label(locales.FilesTitle()).Height(float32(min(previewRows, tree.outline.Rows())) * rowHeight)
 }
 
 func parseTags(raw string) []string {

@@ -91,6 +91,7 @@ func Run() {
 		}
 	})
 	mygo.App.OnBeforeQuit(a.beforeQuit)
+	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { a.stopTransferPower() })
 	mygo.App.SetLocale(localePreference(store.Snapshot().Language))
 	mygo.App.OnLocaleChanged(func(string) {
 		if a.ready {

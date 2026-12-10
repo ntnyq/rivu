@@ -29,9 +29,11 @@ Apple Silicon 上的应用位于 `build/darwin-arm64/Rivu.app`。默认采用 ad
 
 ```sh
 go tool mygo build -platform darwin/universal
-go tool mygo build -platform windows/amd64
+GOFLAGS=-tags=mygo_nowebview go tool mygo build -platform windows/amd64
 go tool mygo build -platform linux/amd64
 ```
+
+Windows 发布与 CI 构建使用 `mygo_nowebview` 移除 WebView2 加载器。安装程序、启动的应用与签名更新都使用同一个原生可执行文件。
 
 macOS 签名和 DMG 创建需要 Mac。Windows 安装程序在 Windows 上构建，MyGo 自动查找或下载 NSIS。Linux 打包生成 DEB、`.tar.gz` 压缩包和 `install.sh`。Windows 与 Linux 发布包目前面向 x64；源码构建可选择 MyGo 支持的其他架构。Windows 未安装 Make 时，直接运行对应的 `go` 命令。
 

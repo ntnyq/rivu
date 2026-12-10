@@ -442,3 +442,36 @@ func TestFailedCloseResumesUpdater(t *testing.T) {
 		t.Fatal("failed shutdown lost recovery protection or left updater stopped")
 	}
 }
+
+func TestTransferPowerFollowsActiveNetworkPhases(t *testing.T) {
+	a := &application{}
+	var holds, releases int
+	keep := func(string) func() {
+		holds++
+		return func() { releases++ }
+	}
+	update := func(phase session.Phase, quiesced bool) {
+		a.updateTransferPower(session.Snapshot{Quiesced: quiesced, Tasks: []session.Task{{Phase: phase}}}, keep)
+	}
+	update(session.PhaseQueued, false)
+	update(session.PhaseMetadata, false)
+	update(session.PhaseWaiting, false)
+	update(session.PhaseDownloading, false)
+	update(session.PhaseSeeding, false)
+	if holds != 1 || releases != 0 {
+		t.Fatalf("active phases should share one assertion, got %d holds and %d releases", holds, releases)
+	}
+	update(session.PhaseSeeding, true)
+	update(session.PhasePaused, false)
+	if holds != 1 || releases != 1 {
+		t.Fatalf("quiescence should release the assertion once, got %d holds and %d releases", holds, releases)
+	}
+	update(session.PhaseDownloading, false)
+	update(session.PhaseCompleted, false)
+	update(session.PhaseSeeding, false)
+	a.stopTransferPower()
+	a.stopTransferPower()
+	if holds != 3 || releases != 3 || a.releaseTransferPower != nil {
+		t.Fatalf("completion and shutdown should balance holds and releases, got %d and %d", holds, releases)
+	}
+}

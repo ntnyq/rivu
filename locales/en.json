@@ -60,7 +60,6 @@
   "filesChooseDownloadFolder": "Choose Download Folder",
   "filesDestinationConflict": "Another transfer is using the destination path",
   "filesFolderSelected": "Folder selected",
-  "filesNextPage": "Next page",
   "filesNotFolder": "Download path is not a folder",
   "filesOwnershipChanged": "File ownership changed; preserved: {path}",
   "@filesOwnershipChanged": {
@@ -71,7 +70,6 @@
     }
   },
   "filesPendingMetadata": "Waiting for metadata. File list is not available yet.",
-  "filesPreviousPage": "Previous page",
   "filesPriorityHigh": "High",
   "filesPriorityLabel": "Priority",
   "filesPriorityMixed": "Mixed selection",
@@ -188,11 +186,8 @@
       }
     }
   },
-  "paletteClose": "Close Command Palette",
   "paletteNoMatches": "No matching commands",
-  "paletteSearch": "Search Commands",
   "paletteSearchPlaceholder": "Search actions…",
-  "paletteTitle": "Command Palette",
   "peerProxyAuthentication": "Proxy authentication required (HTTP 407)",
   "peerProxyConfig": "Invalid proxy configuration",
   "peerProxyConnect": "Could not reach the proxy",

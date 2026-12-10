@@ -54,7 +54,7 @@ Session lifecycle remains in `manager.go`. `commands.go` validates complete batc
 
 `internal/torrent/preview.go` uses an isolated client and temporary storage root with payload admission permanently disabled. Previews time out after 45 seconds and close/cancel with their add window. Confirming the draft persists authenticated metadata and the selected file priorities.
 
-Tags are durable task attributes, editable in the inspector and filterable from the toolbar. File trees cache path structure, search and expand folders, and apply directory priorities as one validated command. Only 60 file rows are rendered per page. Main transfers use MyGo's virtual `List` with stable task IDs.
+Tags are durable task attributes, editable in the inspector and filterable from the toolbar. File trees cache path structure, search and expand folders, and apply directory priorities as one validated command. MyGo’s virtual `Outline` renders visible file rows during continuous scrolling. It caches the flattened tree while the paths, search, and expansion are stable. Main transfers use MyGo’s virtual `List` with stable task IDs.
 
 `internal/config/schedule.go` computes daily local-time bandwidth limits, including overnight intervals. Manual slow mode remains an independent override. Seeding duration is cumulative active seeding time, checkpointed with session statistics; ratio or duration can stop a task. Explicit resume overrides a reached seeding goal, while scheduled limits never alter run intent.
 

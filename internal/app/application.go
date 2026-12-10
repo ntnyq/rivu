@@ -34,6 +34,7 @@ type application struct {
 	cancel                         context.CancelFunc
 	powerDone                      <-chan struct{}
 	powerResume                    func()
+	releaseTransferPower           func()
 	completions                    completionNotifications
 	errorsSeen                     map[string]string
 }
@@ -114,6 +115,7 @@ func (a *application) observe() {
 				}
 				previousPanelHeight := presentTray(a.snapshot).height()
 				a.snapshot = snap
+				a.updateTransferPower(snap, mygo.Power.KeepRunning)
 				if a.window != nil && !a.window.closed {
 					a.window.dispatch(func() { a.window.snapshot = snap })
 				}
@@ -131,6 +133,7 @@ func (a *application) observe() {
 		})
 	}()
 	a.snapshot = a.session.Snapshot()
+	a.updateTransferPower(a.snapshot, mygo.Power.KeepRunning)
 }
 
 func observeSession(ctx context.Context, changes <-chan struct{}, ticks <-chan time.Time, scheduled func(context.Context), changed func()) {

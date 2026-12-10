@@ -363,16 +363,6 @@ func (msgs Messages) FilesFolderSelected() string {
 	return Catalog.Format(msgs.locale, "filesFolderSelected", nil)
 }
 
-// FilesNextPage says "Next page"
-// in the language the app shows.
-func FilesNextPage() string { return In(i18n.Locale()).FilesNextPage() }
-
-// FilesNextPage says "Next page"
-// in the language of msgs.
-func (msgs Messages) FilesNextPage() string {
-	return Catalog.Format(msgs.locale, "filesNextPage", nil)
-}
-
 // FilesNotFolder says "Download path is not a folder"
 // in the language the app shows.
 func FilesNotFolder() string { return In(i18n.Locale()).FilesNotFolder() }
@@ -401,16 +391,6 @@ func FilesPendingMetadata() string { return In(i18n.Locale()).FilesPendingMetada
 // in the language of msgs.
 func (msgs Messages) FilesPendingMetadata() string {
 	return Catalog.Format(msgs.locale, "filesPendingMetadata", nil)
-}
-
-// FilesPreviousPage says "Previous page"
-// in the language the app shows.
-func FilesPreviousPage() string { return In(i18n.Locale()).FilesPreviousPage() }
-
-// FilesPreviousPage says "Previous page"
-// in the language of msgs.
-func (msgs Messages) FilesPreviousPage() string {
-	return Catalog.Format(msgs.locale, "filesPreviousPage", nil)
 }
 
 // FilesPriorityHigh says "High"
@@ -1227,16 +1207,6 @@ func (msgs Messages) NotificationDeliveryFailed(error any) string {
 	return Catalog.Format(msgs.locale, "notificationDeliveryFailed", map[string]any{"error": error})
 }
 
-// PaletteClose says "Close Command Palette"
-// in the language the app shows.
-func PaletteClose() string { return In(i18n.Locale()).PaletteClose() }
-
-// PaletteClose says "Close Command Palette"
-// in the language of msgs.
-func (msgs Messages) PaletteClose() string {
-	return Catalog.Format(msgs.locale, "paletteClose", nil)
-}
-
 // PaletteNoMatches says "No matching commands"
 // in the language the app shows.
 func PaletteNoMatches() string { return In(i18n.Locale()).PaletteNoMatches() }
@@ -1247,16 +1217,6 @@ func (msgs Messages) PaletteNoMatches() string {
 	return Catalog.Format(msgs.locale, "paletteNoMatches", nil)
 }
 
-// PaletteSearch says "Search Commands"
-// in the language the app shows.
-func PaletteSearch() string { return In(i18n.Locale()).PaletteSearch() }
-
-// PaletteSearch says "Search Commands"
-// in the language of msgs.
-func (msgs Messages) PaletteSearch() string {
-	return Catalog.Format(msgs.locale, "paletteSearch", nil)
-}
-
 // PaletteSearchPlaceholder says "Search actions…"
 // in the language the app shows.
 func PaletteSearchPlaceholder() string { return In(i18n.Locale()).PaletteSearchPlaceholder() }
@@ -1265,16 +1225,6 @@ func PaletteSearchPlaceholder() string { return In(i18n.Locale()).PaletteSearchP
 // in the language of msgs.
 func (msgs Messages) PaletteSearchPlaceholder() string {
 	return Catalog.Format(msgs.locale, "paletteSearchPlaceholder", nil)
-}
-
-// PaletteTitle says "Command Palette"
-// in the language the app shows.
-func PaletteTitle() string { return In(i18n.Locale()).PaletteTitle() }
-
-// PaletteTitle says "Command Palette"
-// in the language of msgs.
-func (msgs Messages) PaletteTitle() string {
-	return Catalog.Format(msgs.locale, "paletteTitle", nil)
 }
 
 // PeerProxyAuthentication says "Proxy authentication required (HTTP 407)"

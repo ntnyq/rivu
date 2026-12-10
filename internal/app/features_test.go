@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -64,26 +65,129 @@ func TestBandwidthUnitsAndInvalidInputs(t *testing.T) {
 }
 
 func TestFileTreeSearchAndDirectoryActions(t *testing.T) {
-	files := []session.File{{Path: "a/one"}, {Path: "a/two"}, {Path: "b/three"}}
-	rows := fileRows(files, "", map[string]bool{"a": true})
-	if len(rows) != 3 || !rows[0].folder || len(rows[0].indices) != 2 {
-		t.Fatalf("collapsed directory: %+v", rows)
+	useTestLanguage(t, "en")
+	files := []session.File{{Path: "a/one", Priority: 1}, {Path: "a/two", Priority: 1}, {Path: "b/three", Priority: 1}}
+	var state fileTreeState
+	var changes [][]int
+	tt := ui.NewTester(func(c *ui.Context) {
+		ui.Column(c).Fill().Children(func() {
+			fileTree(c, files, &state, true, func(indices []int, priority int) {
+				if priority != 2 {
+					t.Fatalf("priority = %d, want high", priority)
+				}
+				changes = append(changes, indices)
+			}).Grow(1).MinHeight(0)
+		})
+	}, 320, 360)
+	chooseHigh := func() {
+		t.Helper()
+		if err := tt.Click("a " + locales.FilesPriorityLabel()); err != nil {
+			t.Fatal(err)
+		}
+		if err := tt.ChooseMenuItem(locales.FilesPriorityHigh()); err != nil {
+			t.Fatal(err)
+		}
 	}
-	rows = fileRows(files, "two", map[string]bool{"a": true})
-	if len(rows) != 2 || rows[1].indices[0] != 1 {
-		t.Fatalf("search did not expand matching path: %+v", rows)
+	chooseHigh()
+	if err := tt.Click("a"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Key(0, ui.KeyLeft)
+	if tt.HasText("one") || tt.HasText("two") {
+		t.Fatal("left arrow did not collapse the selected directory")
+	}
+	if err := tt.Click(locales.FilesSearch()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("two")
+	if !tt.HasText("two") || tt.HasText("one") {
+		t.Fatal("search did not reveal only the matching child")
+	}
+	chooseHigh()
+	if len(changes) != 2 || !slices.Equal(changes[0], []int{0, 1}) || !slices.Equal(changes[1], []int{1}) {
+		t.Fatalf("directory actions selected wrong indices: %v", changes)
+	}
+	state.search = ""
+	tt.Frame()
+	if tt.HasText("two") {
+		t.Fatal("clearing search lost the previous collapsed state")
+	}
+	if err := tt.Click("a"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Key(0, ui.KeyRight)
+	if !tt.HasText("two") {
+		t.Fatal("right arrow did not expand the selected directory")
+	}
+}
+
+func TestFilesInspectorScrollsPastFormerPage(t *testing.T) {
+	useTestLanguage(t, "en")
+	for _, width := range []int{880, 1180} {
+		t.Run(fmt.Sprint(width), func(t *testing.T) {
+			store, err := config.Open(filepath.Join(t.TempDir(), "settings.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			w := newWindow(store)
+			w.snapshot = fixtureSnapshot()
+			task := &w.snapshot.Tasks[0]
+			task.Metadata = "fixture.torrent"
+			for i := range 200 {
+				task.Source.Files = append(task.Source.Files, session.File{Path: fmt.Sprintf("directory/file-%03d", i)})
+			}
+			w.selectOnly(task.ID)
+			w.inspector, w.tab = true, 1
+			tt := ui.NewTester(w.view, width, 560)
+			tt.Frame()
+			if !tt.HasText("file-000") || tt.HasText("file-199") {
+				t.Fatal("outline should render visible rows only")
+			}
+			w.fileState.all.outline.List.ScrollToEnd()
+			tt.Frame()
+			tt.Frame()
+			if !tt.HasText("file-199") {
+				t.Fatal("outline could not scroll to last file")
+			}
+		})
+	}
+}
+
+func TestImportFileOutlineScrollsInsideReview(t *testing.T) {
+	useTestLanguage(t, "en")
+	var files []session.File
+	for i := range 200 {
+		files = append(files, session.File{Path: fmt.Sprintf("directory/file-%03d", i)})
+	}
+	draft := &addWindow{
+		windowBase: &windowBase{},
+		items:      []importItem{{source: session.Source{Name: "Large torrent", Files: files}}},
+	}
+	tt := ui.NewTester(draft.view, 550, 660)
+	tt.Frame()
+	first, ok := tt.Find("file-000")
+	if !ok || tt.HasText("file-199") {
+		t.Fatal("import should render only visible rows")
+	}
+	// The first large scroll estimates offscreen row heights. The second
+	// reaches the end once the list has measured the rows near it.
+	x, y := first.X+10, first.Y+first.H/2
+	tt.Scroll(x, y, 0, 10000)
+	tt.Scroll(x, y, 0, 500)
+	if !tt.HasText("file-199") {
+		t.Fatal("scrolling the import outline did not reach the final file")
 	}
 }
 
 func BenchmarkFileTree10000Files(b *testing.B) {
-	files := make([]session.File, 10000)
-	for i := range files {
-		files[i].Path = fmt.Sprintf("folder-%03d/file-%05d", i/100, i)
+	paths := make([]string, 10000)
+	for i := range paths {
+		paths[i] = fmt.Sprintf("folder-%03d/file-%05d", i/100, i)
 	}
 	b.ReportAllocs()
 	b.ResetTimer()
 	for b.Loop() {
-		_ = fileRows(files, "", nil)
+		_ = buildFileOutline(paths, "")
 	}
 }
 

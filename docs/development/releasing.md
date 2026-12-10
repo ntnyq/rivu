@@ -29,9 +29,11 @@ Build packages for each release target with:
 
 ```sh
 go tool mygo build -platform darwin/universal
-go tool mygo build -platform windows/amd64
+GOFLAGS=-tags=mygo_nowebview go tool mygo build -platform windows/amd64
 go tool mygo build -platform linux/amd64
 ```
+
+Windows release and CI builds set `mygo_nowebview` to omit the WebView2 loader. The installer, launched app, and signed update all use the same native executable.
 
 macOS signing and DMG creation require a Mac. Build the Windows installer on Windows; MyGo locates or downloads NSIS automatically. Linux packaging produces a DEB, a `.tar.gz` archive and `install.sh`. Windows and Linux releases currently target x64; a source build can use another architecture supported by MyGo. On Windows without Make, run the corresponding `go` commands directly.
 

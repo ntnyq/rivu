@@ -59,8 +59,6 @@ func (w *mainWindow) view(c *ui.Context) {
 		})
 		w.statusBar(c, p)
 	})
-	w.palette(c)
-	w.confirmations(c)
 	width, _ := c.Size()
 	if w.inspector && width < 1060 && w.chosen() != nil {
 		open := true
@@ -76,6 +74,8 @@ func (w *mainWindow) view(c *ui.Context) {
 			w.inspector = false
 		}
 	}
+	w.palette(c)
+	w.confirmations(c)
 }
 
 func (w *mainWindow) emptyDownloads(c *ui.Context, p palette) {

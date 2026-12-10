@@ -145,6 +145,7 @@ jobs:
           - os: windows-latest
             platform: windows/amd64
             target: windows-amd64
+            go-flags: -tags=mygo_nowebview
           - os: ubuntu-24.04
             platform: linux/amd64
             target: linux-amd64
@@ -165,6 +166,7 @@ jobs:
       - name: Build release package
         env:
           BUILD_PLATFORM: ${{ matrix.platform }}
+          GOFLAGS: ${{ matrix.go-flags }}
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
         run: go tool mygo build -platform "$BUILD_PLATFORM"
       - name: Verify and collect signed release assets

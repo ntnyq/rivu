@@ -24,7 +24,7 @@ If resolution fails, check the source link and your connection, then [review the
 
 ## Choose files and priorities
 
-Expand folders in the file tree, search for a name, and choose **High**, **Normal**, or **Skip** for files or whole directories. At least one file must remain selected. Large file lists are paginated.
+Expand folders in the file tree, search for a name, and choose **High**, **Normal**, or **Skip** for files or whole directories. Scroll through large file lists, and use the left and right arrow keys to collapse or expand the selected folder. While searching, a folder priority applies to matching files only. At least one file must remain selected.
 
 Skipping a file does not always mean zero bytes on disk: adjacent files can share a torrent piece, and some bytes may be needed to finish a selected file.
 
