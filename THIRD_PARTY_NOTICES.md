@@ -4,8 +4,8 @@ Primary pinned components:
 
 | Component                                              | Version | License |
 | ------------------------------------------------------ | ------- | ------- |
-| [MyGo](https://github.com/egoist/mygo)                   | v0.10.0 | MIT     |
-| [anacrolix/torrent](https://github.com/anacrolix/torrent) | v1.63.0 | MPL-2.0 |
+| [MyGo](https://github.com/egoist/mygo)                   | v0.11.1 | MIT     |
+| [anacrolix/torrent](https://github.com/anacrolix/torrent) | v1.66.0 | MPL-2.0 |
 
 The complete resolved Go dependency graph is recorded in `go.mod` and `go.sum`. This document is a primary-component inventory, not a complete distribution notice bundle. Preserve upstream notices and prepare the transitive license inventory before binary distribution.
 

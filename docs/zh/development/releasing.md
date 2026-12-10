@@ -89,4 +89,4 @@ macOS 签名和 DMG 创建需要 Mac。Windows 安装程序在 Windows 上构建
 
 ## 许可证
 
-仓库尚未为 Rivu 自有代码选定许可证。引擎固定为 anacrolix/torrent v1.63.0，采用 MPL-2.0；MyGo 和传递依赖各有许可证。[第三方声明](https://github.com/ntnyq/rivu/blob/main/THIRD_PARTY_NOTICES.md)记录主要组件。分发二进制前，需要准备完整依赖许可证清单并履行源码及声明义务。
+仓库尚未为 Rivu 自有代码选定许可证。引擎固定为 anacrolix/torrent v1.66.0，采用 MPL-2.0；MyGo 和传递依赖各有许可证。[第三方声明](https://github.com/ntnyq/rivu/blob/main/THIRD_PARTY_NOTICES.md)记录主要组件。分发二进制前，需要准备完整依赖许可证清单并履行源码及声明义务。

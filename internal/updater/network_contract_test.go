@@ -3,7 +3,10 @@ package updater
 import (
 	"context"
 	"encoding/json"
+	"encoding/pem"
 	"fmt"
+	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -17,7 +20,7 @@ import (
 )
 
 // Exercise the actual MyGo request and JSON decoder in a writable app bundle.
-// MyGo embeds its feed at build time and does not expose a test/client setter.
+// MyGo embeds its feed at build time.
 func TestMyGoUpdateNetwork(t *testing.T) {
 	var calls atomic.Int32
 	var respond atomic.Value
@@ -117,28 +120,70 @@ func TestMyGoUpdateNetwork(t *testing.T) {
 		})
 	}
 	t.Run("redirects use the updater's proxy", func(t *testing.T) {
+		const feedHost, assetsHost = "feed.example.com", "assets.example.com"
 		respond.Store(func(w http.ResponseWriter, r *http.Request) {
-			http.Redirect(w, r, "http://feed.invalid/manifest", http.StatusFound)
+			http.Redirect(w, r, "https://"+feedHost+"/manifest", http.StatusFound)
 		})
-		var proxied atomic.Int32
-		proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			proxied.Add(1)
-			switch r.URL.Host {
-			case "feed.invalid":
-				http.Redirect(w, r, "http://assets.invalid/manifest", http.StatusFound)
-			case "assets.invalid":
+		origin := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.Host {
+			case feedHost:
+				http.Redirect(w, r, "https://"+assetsHost+"/manifest", http.StatusFound)
+			case assetsHost:
 				fmt.Fprint(w, manifest)
 			default:
-				t.Errorf("unexpected proxied request to %q", r.URL.Host)
+				t.Errorf("unexpected HTTPS request to %q", r.Host)
 				w.WriteHeader(http.StatusBadRequest)
 			}
+		}))
+		defer origin.Close()
+		certFile := filepath.Join(t.TempDir(), "update-ca.pem")
+		cert := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: origin.Certificate().Raw})
+		if err := os.WriteFile(certFile, cert, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		var proxied atomic.Int32
+		proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != http.MethodConnect || (r.Host != feedHost+":443" && r.Host != assetsHost+":443") {
+				t.Errorf("unexpected proxy request: %s %s", r.Method, r.Host)
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			upstream, err := (&net.Dialer{}).DialContext(r.Context(), "tcp", origin.Listener.Addr().String())
+			if err != nil {
+				t.Error(err)
+				w.WriteHeader(http.StatusBadGateway)
+				return
+			}
+			defer upstream.Close()
+			conn, buffered, err := w.(http.Hijacker).Hijack()
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			defer conn.Close()
+			proxied.Add(1)
+			_, _ = buffered.WriteString("HTTP/1.1 200 Connection Established\r\n\r\n")
+			if err := buffered.Flush(); err != nil {
+				t.Error(err)
+				return
+			}
+			done := make(chan struct{})
+			go func() {
+				defer close(done)
+				_, _ = io.Copy(upstream, buffered)
+				_ = upstream.Close()
+			}()
+			_, _ = io.Copy(conn, upstream)
+			_ = conn.Close()
+			<-done
 		}))
 		defer proxy.Close()
 
 		ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 		defer cancel()
 		command := exec.CommandContext(ctx, executable, filepath.Join(t.TempDir(), "settings.json"), "5s")
-		command.Env = append(os.Environ(), "APPIMAGE=", "http_proxy=", "HTTP_PROXY="+proxy.URL, "NO_PROXY=", "no_proxy=")
+		command.Env = append(os.Environ(), "APPIMAGE=", "RIVU_TEST_UPDATE_CA="+certFile,
+			"HTTP_PROXY=", "http_proxy=", "HTTPS_PROXY="+proxy.URL, "https_proxy=", "NO_PROXY=", "no_proxy=")
 		output, err := command.CombinedOutput()
 		if err != nil {
 			t.Fatalf("update through proxy: %v\n%s", err, output)

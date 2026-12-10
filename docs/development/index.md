@@ -4,9 +4,9 @@
 
 ## Requirements and dependencies
 
-Use Go 1.27.4 or later on macOS, Windows, or Linux. The project pins MyGo and its CLI tool in `go.mod`; no Node.js package manager is needed for the native app. The documentation site has its own Node.js toolchain. Release packages target macOS (Apple Silicon and Intel), Windows x64, and Linux x64. Linux native windows need GTK 3 and tray integration needs AppIndicator. On Windows, use `go run .` and `go tool mygo build` directly if Make is not installed. See [desktop acceptance](desktop.md) for platform verification and current limitations.
+Use Go 1.27.5 or later on macOS, Windows, or Linux. The project pins MyGo and its CLI tool in `go.mod`; no Node.js package manager is needed for the native app. The documentation site has its own Node.js toolchain. Release packages target macOS (Apple Silicon and Intel), Windows x64, and Linux x64. Linux native windows need GTK 3 and tray integration needs AppIndicator. On Windows, use `go run .` and `go tool mygo build` directly if Make is not installed. See [desktop acceptance](desktop.md) for platform verification and current limitations.
 
-MyGo v0.10.0 and anacrolix/torrent v1.63.0 are pinned in `go.mod`. Torrent uses a tagged release, and dht/v2 uses the Go pseudo-version required by upstream.
+MyGo v0.11.1 and anacrolix/torrent v1.66.0 are pinned in `go.mod`. The DHT dependency uses the tagged dht/v2 v2.25.0 release.
 
 Run the following commands from the repository root.
 
