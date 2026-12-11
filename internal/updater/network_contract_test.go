@@ -182,8 +182,16 @@ func TestMyGoUpdateNetwork(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 		defer cancel()
 		command := exec.CommandContext(ctx, executable, filepath.Join(t.TempDir(), "settings.json"), "5s")
-		command.Env = append(os.Environ(), "APPIMAGE=", "RIVU_TEST_UPDATE_CA="+certFile,
-			"HTTP_PROXY=", "http_proxy=", "HTTPS_PROXY="+proxy.URL, "https_proxy=", "NO_PROXY=", "no_proxy=")
+		// Windows treats environment variable names as case-insensitive.
+		for _, entry := range command.Environ() {
+			name, _, _ := strings.Cut(entry, "=")
+			switch strings.ToUpper(name) {
+			case "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY":
+				continue
+			}
+			command.Env = append(command.Env, entry)
+		}
+		command.Env = append(command.Env, "APPIMAGE=", "RIVU_TEST_UPDATE_CA="+certFile, "HTTPS_PROXY="+proxy.URL)
 		output, err := command.CombinedOutput()
 		if err != nil {
 			t.Fatalf("update through proxy: %v\n%s", err, output)
