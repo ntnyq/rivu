@@ -102,7 +102,7 @@ func fileTree(files []session.File, state *fileTreeState, enabled bool, change f
 	if state.search == nil {
 		state.search = ui.NewSignal("")
 	}
-	ui.TextInput(state.search).Placeholder(locales.FilesSearch()).Label(locales.FilesSearch())
+	ui.SearchField(state.search).Placeholder(locales.FilesSearch()).Label(locales.FilesSearch())
 	var changes revision
 	return ui.Column().Style(style.MinHeight(0)).Children(func() {
 		ui.Dynamic(func() {
@@ -126,7 +126,7 @@ func fileTree(files []session.File, state *fileTreeState, enabled bool, change f
 					label = labels[priority]
 				}
 				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(3)).Children(func() {
-					ui.Text(path.Base(name)).Style(style.FontSize(11), style.SingleLine(true)).Tooltip(name)
+					ui.Text(path.Base(name)).Style(style.FontSize(11), style.SingleLine(true)).Tooltip(name).HighlightText(searchHighlight(state.search))
 					ui.Row().Style(style.Gap(6)).Children(func() {
 						ui.Text(bytes(size)).Style(style.FontSize(10), style.Grow(1))
 						menuControl(name+" "+locales.FilesPriorityLabel(), label).Disabled(!enabled).Menu(func(m *ui.Menu) {
@@ -148,15 +148,6 @@ func fileTree(files []session.File, state *fileTreeState, enabled bool, change f
 	})
 }
 
-func parseTags(raw string) []string {
-	var tags []string
-	seen := map[string]bool{}
-	for _, tag := range strings.Split(raw, ",") {
-		tag = strings.TrimSpace(tag)
-		if tag != "" && !seen[tag] {
-			tags = append(tags, tag)
-			seen[tag] = true
-		}
-	}
-	return tags
+func searchHighlight(search *ui.Signal[string]) *ui.TextHighlight {
+	return &ui.TextHighlight{Terms: func() []string { return []string{strings.TrimSpace(search.Get())} }}
 }

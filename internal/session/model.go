@@ -45,6 +45,7 @@ type Record struct {
 	Reason           PauseReason       `json:"reason,omitempty"`
 	Batch            bool              `json:"batch"`
 	SeedRatio        float64           `json:"seedRatio"`
+	SuperSeeding     bool              `json:"superSeeding,omitempty"`
 	SeedOverride     bool              `json:"seedOverride"`
 	Uploaded         int64             `json:"uploaded"`
 	Added            time.Time         `json:"added"`
@@ -136,6 +137,7 @@ type Command struct {
 	IDs                 []string
 	FileIndex, Priority int
 	Ratio               float64
+	SuperSeeding        bool
 	Trash               bool
 }
 type Import struct {
@@ -152,6 +154,8 @@ type Import struct {
 type Engine interface {
 	Attach(Record) error
 	Start(string, []File) error
+	Reannounce(string)
+	SetSuperSeeding(string, bool)
 	Stop(string) error
 	Observe(string) Observation
 	Limits(int64, int64)

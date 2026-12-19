@@ -32,6 +32,8 @@ func (e *fakeEngine) Stop(id string) error {
 }
 func (e *fakeEngine) Observe(string) Observation       { return Observation{Phase: "waiting"} }
 func (e *fakeEngine) Limits(int64, int64)              {}
+func (e *fakeEngine) Reannounce(string)                {}
+func (e *fakeEngine) SetSuperSeeding(string, bool)     {}
 func (e *fakeEngine) SetPeerProxyFallback(bool)        {}
 func (e *fakeEngine) PeerProxyStatus() PeerProxyStatus { return PeerProxyStatus{} }
 func (e *fakeEngine) Close() error                     { return nil }

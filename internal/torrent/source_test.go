@@ -206,3 +206,24 @@ func TestMetadataPieceBudget(t *testing.T) {
 		})
 	}
 }
+
+func TestMemberPathValidation(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		path []string
+		want string
+	}{
+		{"one.txt", nil, "one.txt"},
+		{"folder", []string{"nested", "one.txt"}, "folder/nested/one.txt"},
+		{"folder/one.txt", nil, ""},
+		{"folder\\one.txt", nil, ""},
+		{"folder", []string{"..", "one.txt"}, ""},
+		{"folder", []string{"a/b"}, ""},
+		{"folder", []string{""}, ""},
+	} {
+		got, err := memberPath(&metainfo.Info{Name: test.name}, metainfo.FileInfo{Path: test.path})
+		if got != test.want || (err != nil) != (test.want == "") {
+			t.Errorf("memberPath(%q, %q) = %q, %v", test.name, test.path, got, err)
+		}
+	}
+}

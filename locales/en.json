@@ -322,7 +322,7 @@
   "seedingGoalReached": "Seeding goal reached",
   "seedingKeep": "Keep seeding after download",
   "seedingPolicy": "Seeding Policy",
-  "seedingRatioGoal": "Stop automatically at a share ratio of {ratio, number, ::.0 group-off}",
+  "seedingRatioGoal": "Stop automatically at a share ratio of {ratio, number, ::.0# group-off}",
   "@seedingRatioGoal": {
     "placeholders": {
       "ratio": {
@@ -330,7 +330,7 @@
       }
     }
   },
-  "seedingRatioProgress": "Ratio {ratio, number, ::.00 group-off} / {goal, number, ::.0 group-off}",
+  "seedingRatioProgress": "Ratio {ratio, number, ::.00 group-off} / {goal, number, ::.0# group-off}",
   "@seedingRatioProgress": {
     "placeholders": {
       "ratio": {
@@ -344,6 +344,7 @@
   "seedingRatioTwo": "Share ratio 2.0",
   "seedingStopAfterDownload": "Stop seeding after download",
   "seedingStopOnCompletion": "Stop on completion",
+  "seedingSuperSeeding": "Super-seeding",
   "seedingUnlimitedDuration": "Unlimited duration",
   "seedingUntilRatio": "Until ratio reached",
   "sessionSaving": "Session is being saved",
@@ -446,9 +447,9 @@
   "settingsSaveQuitPreference": "Save Quit Preference",
   "settingsSaved": "Settings saved; connection changes apply on next launch",
   "settingsSchedule": "Scheduled limits",
-  "settingsScheduleEnd": "End HH:MM",
+  "settingsScheduleEnd": "End",
   "settingsScheduleHint": "Apply temporary limits daily in local time, including overnight.",
-  "settingsScheduleStart": "Start HH:MM",
+  "settingsScheduleStart": "Start",
   "settingsSeedHours": "Seeding hours (0 unlimited)",
   "settingsSeedRatio": "Default share ratio",
   "settingsSeedingPolicy": "Seeding policy",
@@ -530,6 +531,7 @@
   },
   "trackerNoObservations": "No tracker observations yet",
   "trackerPrivacyHint": "Tracker credentials are hidden; diagnostics refresh every 5 seconds.",
+  "trackerReannounce": "Reannounce to trackers",
   "trackerRefused": "Connection refused",
   "trackerSucceeded": "Announce succeeded",
   "trackerTimeout": "Connection timed out",
@@ -644,7 +646,7 @@
   "transferSpeedLimit": "Speed Limit",
   "transferStartFirst": "Start First",
   "transferStatus": "Status",
-  "transferTags": "Tags (comma separated)",
+  "transferTags": "Tags",
   "transferTimeRemaining": "Time remaining",
   "transferToggleDetails": "Toggle Transfer Details",
   "transferToggleSelected": "Pause or Resume Selected",

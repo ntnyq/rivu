@@ -11,7 +11,6 @@ import (
 	"os"
 	"path"
 	"sort"
-	"strings"
 	"sync"
 
 	"github.com/anacrolix/torrent/metainfo"
@@ -47,13 +46,11 @@ func (s *rootedStorage) OpenTorrent(_ context.Context, info *metainfo.Info, _ me
 	var names []string
 	members := info.UpvertedFiles()
 	for _, f := range members {
-		parts := append([]string{info.BestName()}, f.BestPath()...)
-		for _, p := range parts {
-			if p == "" || p == "." || p == ".." || strings.ContainsAny(p, "/\\") {
-				return btstorage.TorrentImpl{}, fmt.Errorf("unsafe metadata path")
-			}
+		name, err := memberPath(info, f)
+		if err != nil {
+			return btstorage.TorrentImpl{}, err
 		}
-		names = append(names, strings.Join(parts, "/"))
+		names = append(names, name)
 	}
 	if err := files.ValidateMembers(names); err != nil {
 		return btstorage.TorrentImpl{}, err

@@ -106,13 +106,10 @@ func parseMeta(data []byte) (session.Source, error) {
 	var names []string
 	var total int64
 	for _, f := range members {
-		parts := append([]string{info.BestName()}, f.BestPath()...)
-		for _, part := range parts {
-			if strings.ContainsAny(part, "/\\") || part == "" || part == "." || part == ".." {
-				return s, problem.Message(problem.Metadata, locales.Messages.TorrentUnsafeFilename, nil)
-			}
+		name, err := memberPath(&info, f)
+		if err != nil {
+			return s, err
 		}
-		name := strings.Join(parts, "/")
 		if f.Length < 0 || f.Length > (1<<50)-total {
 			return s, problem.Message(problem.Metadata, locales.Messages.TorrentInvalidFileSize, nil)
 		}
@@ -128,6 +125,22 @@ func parseMeta(data []byte) (session.Source, error) {
 	}
 	return s, nil
 }
+
+// PathComponents splits single-file names on slashes. Validate the
+// original name first so a file cannot introduce an extra directory.
+func memberPath(info *metainfo.Info, file metainfo.FileInfo) (string, error) {
+	if strings.Contains(info.BestName(), "/") {
+		return "", problem.Message(problem.Metadata, locales.Messages.TorrentUnsafeFilename, nil)
+	}
+	parts := file.PathComponents(info)
+	for _, part := range parts {
+		if strings.ContainsAny(part, "/\\") || part == "" || part == "." || part == ".." {
+			return "", problem.Message(problem.Metadata, locales.Messages.TorrentUnsafeFilename, nil)
+		}
+	}
+	return strings.Join(parts, "/"), nil
+}
+
 func RedactTracker(raw string) string {
 	u, err := url.Parse(raw)
 	if err != nil {

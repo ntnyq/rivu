@@ -123,6 +123,10 @@ func (a *application) applySettings() {
 		return
 	}
 	s := a.store.Snapshot()
+	select {
+	case a.watchSettings <- struct{}{}:
+	default:
+	}
 	applyTheme(s.Theme)
 	a.applyLanguage()
 	a.configureTray()

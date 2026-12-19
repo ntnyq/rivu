@@ -57,23 +57,37 @@ func matches(t session.Task, filter int) bool {
 	}
 	return true
 }
-func (w *mainWindow) visible() []session.Task {
-	var out []session.Task
-	for _, t := range w.snapshot.Tasks {
-		if (w.tagFilter == "" || slices.Contains(t.Tags, w.tagFilter)) && matches(t, w.filter) && strings.Contains(strings.ToLower(t.Source.Name), strings.ToLower(w.search.Get())) {
-			out = append(out, t)
+
+// Only changes to the row structure or its snapshot index invalidate a
+// virtual list item. Live values are bound separately for mounted rows.
+type taskListItem struct {
+	ID, Name               string
+	Index                  int
+	Phase                  session.Phase
+	Run, Completed, Failed bool
+}
+
+func (w *mainWindow) visible() []taskListItem {
+	var out []taskListItem
+	query := strings.ToLower(strings.TrimSpace(w.search.Get()))
+	tasks := w.snapshot.Tasks
+	for i := range tasks {
+		t := &tasks[i]
+		if (w.tagFilter == "" || slices.Contains(t.Tags, w.tagFilter)) && matches(*t, w.filter) && (query == "" || strings.Contains(strings.ToLower(t.Source.Name), query)) {
+			out = append(out, taskListItem{ID: t.ID, Name: t.Source.Name, Index: i, Phase: t.Phase, Run: t.Run, Completed: t.Completed, Failed: t.Error != ""})
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool {
+		a, b := &tasks[out[i].Index], &tasks[out[j].Index]
 		switch w.sort {
 		case 1:
-			return out[i].Source.Name < out[j].Source.Name
+			return a.Source.Name < b.Source.Name
 		case 2:
-			return progress(out[i]) > progress(out[j])
+			return progress(*a) > progress(*b)
 		case 3:
-			return out[i].Phase < out[j].Phase
+			return a.Phase < b.Phase
 		}
-		return out[i].Added.After(out[j].Added)
+		return a.Added.After(b.Added)
 	})
 	return out
 }

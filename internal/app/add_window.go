@@ -34,7 +34,7 @@ type addWindow struct {
 	items         []importItem
 	start         bool
 	adoptExisting bool
-	tags          string
+	tags          tagDraft
 	free          int64
 	spaceError    string
 	generation    uint64
@@ -160,7 +160,7 @@ func (d *addWindow) submit() {
 		items[i].source.Files = append([]session.File(nil), items[i].source.Files...)
 	}
 	destination, start, ratio := d.destination, d.start, d.settings.SeedRatio
-	adopt, tags, seedLimit := d.adoptExisting, parseTags(d.tags), d.settings.SeedLimitSeconds
+	adopt, tags, seedLimit := d.adoptExisting, d.tags.values(), d.settings.SeedLimitSeconds
 	var selected string
 	var failed bool
 	d.run(locales.TransferAdd(), func(ctx context.Context) (string, error) {

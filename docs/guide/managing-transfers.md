@@ -4,7 +4,11 @@
 
 Use the sidebar to filter downloading, seeding, completed, paused, or attention-needed tasks. Search and sort the queue, or use the tag filter to narrow it further.
 
+Task and file searches highlight matches. Press Escape in the search field or click its clear button to restore the list. In a wide window, drag the divider to resize the inspector. Double-click it to reset the width. Hiding and reopening the inspector keeps its scroll position for the same task.
+
 Select a task to inspect its progress, file tree, and connections. The Connections tab shows peer count, Tracker announce results, and failures. After a successful announce, it estimates the next announce time from the interval returned by the Tracker.
+
+For an active task, choose **Connections → Reannounce to trackers** to request peers from HTTP, HTTPS and UDP trackers. Trackers that failed keep their retry delay. WebSocket trackers are unaffected.
 
 Right-click a task to show its download location in Finder on macOS, File Explorer on Windows, or the default file manager on Linux.
 
@@ -32,6 +36,8 @@ Seeding shares downloaded pieces with other peers. Choose a default policy in **
 | Optional time limit | Stop after a cumulative amount of active seeding time.         |
 
 The time limit can be used alongside a ratio policy. It counts active seeding time rather than elapsed time since import.
+
+For initial distribution, choose **Seeding Policy → Super-seeding** in the task overview. This option is off by default and saved per task. Once all pieces are present, Rivu offers each new peer one piece at a time and waits for another peer to report that piece before offering the next. Existing connections and seeding limits stay unchanged.
 
 ## Keep downloading in the background
 

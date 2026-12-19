@@ -49,7 +49,10 @@ func taskColor(phase session.Phase) s.Color {
 	return s.Palette.Accent
 }
 func progressTrack(value float64, color, track s.Color, height float32) {
+	boundProgress(func() float64 { return value }, color, track, height)
+}
+func boundProgress(value func() float64, color, track s.Color, height float32) {
 	ui.Row().Style(s.Width(s.Fill), s.Height(height), s.Radius(height), s.Background(track)).Children(func() {
-		ui.Box().Style(s.Width(s.Percent(float32(min(1, max(0, value))*100))), s.Height(height), s.Radius(height), s.Background(color))
+		ui.Box().Style(s.Width(func() s.Length { return s.Percent(float32(min(1, max(0, value())) * 100)) }), s.Height(height), s.Radius(height), s.Background(color))
 	})
 }

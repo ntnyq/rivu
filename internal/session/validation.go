@@ -28,7 +28,11 @@ func (c Command) validate(records []Record) error {
 			return fmt.Errorf("batch commands do not take task IDs")
 		}
 		return nil
-	case CommandPause, CommandResume, CommandVerify, CommandPriority, CommandRemove, CommandSeedRatio, CommandSeedDuration, CommandStartFirst, CommandNotified, CommandRelocate, CommandTags:
+	case CommandReannounce:
+		if len(c.IDs) != 1 {
+			return fmt.Errorf("reannounce requires one task")
+		}
+	case CommandSuperSeeding, CommandPause, CommandResume, CommandVerify, CommandPriority, CommandRemove, CommandSeedRatio, CommandSeedDuration, CommandStartFirst, CommandNotified, CommandRelocate, CommandTags:
 	default:
 		return fmt.Errorf("unknown command %q", c.Kind)
 	}

@@ -276,3 +276,140 @@ func TestDesktopSelectionAndRemovalConsent(t *testing.T) {
 		tt.Frame()
 	}
 }
+
+func TestSnapshotUpdatesRetainNodes(t *testing.T) {
+	useTestLanguage(t, "en")
+	for tab, mode := range []string{"overview", "files", "connections", "collapsed"} {
+		t.Run(mode, func(t *testing.T) {
+			store, err := config.Open(filepath.Join(t.TempDir(), "settings.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			w := newWindow(store)
+			w.snapshot = fixtureSnapshot()
+			w.selectOnly("1")
+			w.inspector = mode != "collapsed"
+			if w.inspector {
+				w.tab = tab
+			}
+			tt := ui.NewTester(w.view, 1180, 760)
+			tt.Frame()
+			tt.Frame()
+			for _, change := range []string{"same", "speed", "progress", "file"} {
+				next := fixtureSnapshot()
+				task := &next.Tasks[0]
+				if change != "same" {
+					task.DownRate += 1000000
+					task.UpRate += 200000
+					next.DownRate += 1000000
+					next.UpRate += 200000
+				}
+				if change == "progress" || change == "file" {
+					task.Done += 1000000000
+				}
+				if change == "file" {
+					task.Files[0].Done += 1000000
+				}
+				before, n := tt.Stats(), len(tt.Remakes())
+				w.dispatch(func() { w.snapshot = next })
+				tt.Frame()
+				if made := tt.Stats().Made - before.Made; made != 0 {
+					t.Errorf("%s created %d nodes: %+v", change, made, tt.Remakes()[n:])
+				}
+				if !tt.HasText(taskPercent(*task)) || !tt.HasText("↓ "+rate(task.DownRate)+"   ↑ "+rate(task.UpRate)) || !tt.HasText(eta(*task)) {
+					t.Errorf("%s did not update task row", change)
+				}
+				if mode == "overview" {
+					number, _ := rateParts(task.DownRate)
+					if !tt.HasExactText(number) {
+						t.Errorf("%s did not update inspector speed %q", change, number)
+					}
+				}
+			}
+			if reads, writes := tt.Untracked(), tt.OwnedWrites(); len(reads) != 0 || len(writes) != 0 {
+				t.Errorf("untracked reads %v, writes during render %v", reads, writes)
+			}
+		})
+	}
+}
+
+func TestSearchEscapeAndTagCompletion(t *testing.T) {
+	useTestLanguage(t, "en")
+	store, err := config.Open(filepath.Join(t.TempDir(), "settings.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := newWindow(store)
+	w.snapshot = fixtureSnapshot()
+	tt := ui.NewTester(w.view, 1180, 760)
+	if err := tt.Click(locales.TransferSearch()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("ubu")
+	tt.Key(0, ui.KeyEscape)
+	if w.search.Peek() != "" || !tt.HasText(w.snapshot.Tasks[1].Source.Name) {
+		t.Fatal("Escape did not clear search")
+	}
+	var draft tagDraft
+	editor := ui.NewTester(func() {
+		ui.Column().Children(func() {
+			draft.field([]string{"linux"}, func() []string { return []string{"linux", "archives", "images"} })
+		})
+	}, 360, 240)
+	if err := editor.Click(locales.TransferTags()); err != nil {
+		t.Fatal(err)
+	}
+	editor.Type("arc")
+	if !editor.HasText("archives") || editor.HasText("images") {
+		t.Fatal("unfiltered tag suggestions")
+	}
+	editor.Key(0, ui.KeyDown)
+	editor.Key(0, ui.KeyEnter)
+	editor.Type("images")
+	if got := draft.values(); !slices.Equal(got, []string{"linux", "archives", "images"}) {
+		t.Fatalf("saved tags %q", got)
+	}
+	editor.Key(0, ui.KeyEnter)
+	editor.Key(0, ui.KeyBackspace)
+	if got := draft.values(); !slices.Equal(got, []string{"linux", "archives"}) {
+		t.Fatalf("removed tags %q", got)
+	}
+}
+
+// BenchmarkSnapshotRefresh isolates rendering from the session's snapshot copy.
+func BenchmarkSnapshotRefresh(b *testing.B) {
+	for _, mode := range []string{"list", "overview", "files"} {
+		b.Run(mode, func(b *testing.B) {
+			store, err := config.Open(filepath.Join(b.TempDir(), "settings.json"))
+			if err != nil {
+				b.Fatal(err)
+			}
+			w := newWindow(store)
+			first, second := fixtureSnapshot(), fixtureSnapshot()
+			second.Tasks[0].DownRate += 1000000
+			second.DownRate += 1000000
+			w.snapshot = first
+			w.selectOnly("1")
+			w.inspector = mode != "list"
+			if mode == "files" {
+				w.tab = 1
+			}
+			tt := ui.NewTester(w.view, 1180, 760)
+			tt.Frame()
+			tt.Frame()
+			before := tt.Stats().Made
+			b.ReportAllocs()
+			for b.Loop() {
+				w.dispatch(func() {
+					if w.snapshot.DownRate == first.DownRate {
+						w.snapshot = second
+					} else {
+						w.snapshot = first
+					}
+				})
+				tt.Frame()
+			}
+			b.ReportMetric(float64(tt.Stats().Made-before)/float64(b.N), "nodes/op")
+		})
+	}
+}

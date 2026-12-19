@@ -2,9 +2,9 @@ package app
 
 import (
 	"fmt"
+	"net/url"
 	"runtime"
 	"slices"
-	"strings"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -13,44 +13,49 @@ import (
 )
 
 // Keep the editor, scroll position and file tree mounted across speed updates.
-func (w *mainWindow) inspectorView() {
+func (w *mainWindow) inspectorView(p palette, tags *ui.Memo[[]string]) {
 	type selection struct {
 		id  string
 		tab int
 	}
-	ui.DynamicOn(func() selection {
+	current := ui.NewMemo(func() *session.Task {
 		w.observe()
-		if task := w.chosen(); task != nil {
-			return selection{task.ID, w.tab}
+		if t := w.chosen(); t != nil {
+			return t
 		}
-		return selection{}
-	}, func(_ selection) { w.renderInspector() })
+		return &session.Task{}
+	})
+	ui.DynamicOn(func() selection {
+		return selection{current.Get().ID, w.tab}
+	}, func(sel selection) {
+		if sel.id != "" {
+			w.renderInspector(p, tags, current)
+		}
+	})
 }
 
-func (w *mainWindow) renderInspector() {
-	p := designTheme()
-
-	ui.Column().Style(s.Width(271), s.NoShrink(true), s.Height(s.Fill), s.Padding(22, 18), s.Gap(0), s.Background(p.alt), s.BorderColor(p.line), s.BorderWidth(0, 0, 0, 1)).Children(func() {
-		t := w.chosen()
-		if t == nil {
-			ui.Text(locales.TransferDetails()).Style(s.FontSize(14), s.FontWeight(600))
-			ui.Text(locales.TransferSelectHint()).Style(s.FontSize(11), s.TextColor(p.muted), s.Padding(20, 0))
-			return
+func (w *mainWindow) renderInspector(p palette, tags *ui.Memo[[]string], current *ui.Memo[*session.Task]) {
+	ui.Column().Role(ui.RoleGroup).Label(locales.TransferDetails()).Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(22, 18), s.Gap(0), s.Background(p.alt), s.BorderColor(p.line), s.BorderWidth(0, 0, 0, 1)).Children(func() {
+		t := current.Peek()
+		id := t.ID
+		type heading struct {
+			name     string
+			phase    session.Phase
+			size     int64
+			metadata bool
 		}
-		ui.Dynamic(func() {
-			w.observe()
-			t := w.chosen()
-			if t == nil {
-				return
-			}
+		ui.DynamicOn(func() heading {
+			task := current.Get()
+			return heading{task.Source.Name, task.Phase, task.TotalSize, task.Metadata != ""}
+		}, func(h heading) {
 			ui.Row().Style(s.Height(48)).Children(func() {
-				fileSymbol(*t, true)
+				fileSymbol(h.name, true)
 				ui.Spacer()
-				ui.Text(phaseLabel(t.Phase)).Style(s.FontSize(10), s.TextColor(taskColor(t.Phase)), s.Padding(4, 7), s.Radius(5), s.Background(p.soft))
+				ui.Text(phaseLabel(h.phase)).Style(s.FontSize(10), s.TextColor(taskColor(h.phase)), s.Padding(4, 7), s.Radius(5), s.Background(p.soft))
 			})
-			ui.Text(t.Source.Name).Style(s.FontSize(14), s.FontWeight(600), s.MaxLines(3), s.Padding(17, 0, 6, 0))
-			subtitle := locales.TransferFileSummary(bytes(t.TotalSize))
-			if t.Metadata == "" {
+			ui.Text(h.name).Style(s.FontSize(14), s.FontWeight(600), s.MaxLines(3), s.Padding(17, 0, 6, 0))
+			subtitle := locales.TransferFileSummary(bytes(h.size))
+			if !h.metadata {
 				subtitle = locales.TransferWaitingMetadata()
 			}
 			ui.Text(subtitle).Style(s.FontSize(10), s.TextColor(p.muted))
@@ -74,9 +79,8 @@ func (w *mainWindow) renderInspector() {
 				w.fileState = fileTreeState{}
 			}
 			files := ui.NewMemoFunc(func() []session.File {
-				w.observe()
-				if current := w.chosen(); current != nil && current.Metadata != "" {
-					return current.Source.Files
+				if task := current.Get(); task.Metadata != "" {
+					return task.Source.Files
 				}
 				return nil
 			}, slices.Equal[[]session.File])
@@ -88,7 +92,7 @@ func (w *mainWindow) renderInspector() {
 				}
 				ui.Text(locales.FilesBoundaryHint()).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 				fileTree(items, &w.fileState, w.app != nil, func(indices []int, priority int) {
-					w.app.execute(session.Command{Kind: session.CommandPriority, IDs: []string{t.ID}, FileIndices: indices, Priority: priority})
+					w.app.execute(session.Command{Kind: session.CommandPriority, IDs: []string{id}, FileIndices: indices, Priority: priority})
 				}).Style(s.Grow(1), s.Shrink(1), s.MinHeight(0))
 			})
 			return
@@ -98,173 +102,220 @@ func (w *mainWindow) renderInspector() {
 			ui.Column().Style(s.Gap(0)).Children(func() {
 				switch w.tab {
 				case 0:
-					ui.Dynamic(func() {
-						w.observe()
-						t := w.chosen()
-						if t == nil {
-							return
-						}
-						ui.Text(locales.TransferProgress()).Style(s.FontSize(10), s.TextColor(p.muted))
-						ui.Row().Style(s.Gap(2), s.Align(s.End), s.Padding(8, 0, 9, 0)).Children(func() {
-							ui.Textf("%.1f", progress(*t)*100).Style(s.FontSize(26), s.FontWeight(600))
-							ui.Text("%").Style(s.FontSize(13), s.TextColor(p.muted))
-						})
-						progressTrack(progress(*t), taskColor(t.Phase), p.track, 4)
-						ui.Text(bytes(t.Done)+" / "+bytes(t.Size)).Style(s.FontSize(10), s.TextColor(p.muted), s.Padding(9, 0, 0, 0))
-						ui.Row().Style(s.Gap(20), s.Padding(22, 0, 18, 0)).Children(func() {
-							for i, v := range []struct {
-								label string
-								value float64
-							}{{locales.TransferDownloadSpeed(), t.DownRate}, {locales.TransferUploadSpeed(), t.UpRate}} {
-								ui.Column().Style(s.Grow(1), s.Gap(7)).Children(func() {
-									ui.Text(v.label).Style(s.FontSize(10), s.TextColor(p.muted))
-									number, unit := rateParts(v.value)
-									color := p.text
-									if i == 0 {
-										color = p.blue
-									}
-									ui.Row().Style(s.Gap(3), s.Align(s.End)).Children(func() {
-										ui.Text(number).Style(s.FontSize(16), s.FontWeight(s.Bold), s.TextColor(color))
-										ui.Text(unit).Style(s.FontSize(10), s.TextColor(p.muted), s.Padding(0, 0, 1, 0))
-									})
-								})
-							}
-						})
-						ui.Column().Style(s.Padding(14, 0, 0, 0), s.BorderColor(p.line), s.Gap(12), s.BorderWidth(1, 0, 0, 0)).Children(func() {
-							for _, v := range [][2]string{{locales.TransferTimeRemaining(), eta(*t)}, {locales.TransferUploaded(), bytes(t.Uploaded)}, {locales.TransferShareRatio(), fmt.Sprintf("%.2f", float64(t.Uploaded)/float64(max(1, t.TotalSize)))}, {locales.TransferConnectedPeers(), fmt.Sprint(t.Peers)}, {locales.TransferDateAdded(), t.Added.Format("01-02 15:04")}} {
-								ui.Row().Style(s.Gap(8)).Children(func() {
-									ui.Text(v[0]).Style(s.FontSize(10), s.TextColor(p.muted))
-									ui.Spacer()
-									ui.Text(v[1]).Style(s.FontSize(10))
-								})
-							}
-						})
-						ui.Column().Style(s.Margin(17, 0, 0, 0), s.Padding(17, 0, 0, 0), s.BorderColor(p.line), s.Gap(10), s.BorderWidth(1, 0, 0, 0)).Children(func() {
-							ui.Text(locales.FilesSaveLocation()).Style(s.FontSize(10), s.TextColor(p.muted))
-							loc := ui.Row().Style(s.Gap(7)).Focusable().Label(locales.FilesReveal(runtime.GOOS))
-							loc.Children(func() {
-								glyph("folder", 15, p.blue)
-								ui.Text(compactPath(t.Destination)).Style(s.FontSize(10), s.SingleLine(true), s.Grow(1), s.MinWidth(0)).TruncateStart().
-									Tooltip(t.Destination)
-								glyph("external", 15, p.blue)
-							})
-							loc.OnClick(func() {
-								w.reveal(t.Destination)
-							})
-						})
-						seed := locales.SeedingKeep()
-						if t.SeedRatio == 0 {
-							seed = locales.SeedingStopAfterDownload()
-						}
-						note := locales.SeedingForever()
-						if t.SeedRatio == 0 {
-							note = ""
-						}
-						if t.SeedRatio > 0 {
-							note = locales.SeedingRatioGoal(t.SeedRatio)
-						}
-						ui.Text(seed+"\n"+note).Style(s.FontSize(10), s.TextColor(p.muted), s.Padding(18, 0, 0, 0))
-						change := actionButton("settings", locales.SeedingPolicy(), false).Style(s.FontSize(10), s.TextColor(p.blue), s.Margin(10, 0)).Disabled(w.app == nil)
-						change.Menu(func(m *ui.Menu) {
-							for _, v := range []struct {
-								label string
-								ratio float64
-							}{{locales.SeedingStopOnCompletion(), 0}, {locales.SeedingRatioTwo(), 2}, {locales.SeedingForever(), -1}} {
-								m.Item(v.label).OnClick(func() {
-									w.app.execute(session.Command{Kind: session.CommandSeedRatio, IDs: []string{t.ID}, Ratio: v.ratio})
-								})
-							}
-						})
-						ui.Text(locales.SeedingElapsed(float64(t.SeedSeconds)/3600)).Style(s.FontSize(10), s.TextColor(p.muted))
-						durationLabel := locales.SeedingUnlimitedDuration()
-						if t.SeedLimitSeconds > 0 {
-							durationLabel = locales.SeedingDurationLimit(float64(t.SeedLimitSeconds) / 3600)
-						}
-						menuControl(locales.SeedingDuration(), durationLabel).Disabled(w.app == nil).Menu(func(m *ui.Menu) {
-							for _, hours := range []int64{0, 1, 24, 72} {
-								label := locales.SeedingUnlimitedDuration()
-								if hours > 0 {
-									label = locales.SeedingDurationLimit(float64(hours))
-								}
-								m.Item(label).Checked(t.SeedLimitSeconds == hours*3600).OnClick(func() {
-									w.app.execute(session.Command{Kind: session.CommandSeedDuration, IDs: []string{t.ID}, SeedLimitSeconds: hours * 3600})
-								})
-							}
-						})
-					})
-					if w.tagsTask != t.ID {
-						w.tagsTask = t.ID
-						w.tagsDraft = strings.Join(t.Tags, ", ")
+					w.overview(id, p, current)
+					if w.tagsTask != id {
+						w.tagsTask = id
+						w.tagsDraft = tagDraft{}
 					}
-					field(locales.TransferTags(), &w.tagsDraft)
+					w.tagsDraft.field(t.Tags, tags.Get)
 					ui.Button(locales.TransferSaveTags()).Disabled(w.app == nil).OnClick(func() {
-						w.app.execute(session.Command{Kind: session.CommandTags, IDs: []string{t.ID}, Tags: parseTags(w.tagsDraft)})
+						w.app.execute(session.Command{Kind: session.CommandTags, IDs: []string{id}, Tags: w.tagsDraft.commit()})
 					})
-					ui.Dynamic(func() {
-						w.observe()
-						t := w.chosen()
-						if t == nil {
+					ui.Button(locales.TransferChangeLocation()).Disabled(func() bool { return w.app == nil || current.Get().Metadata == "" }).OnClick(func() { w.chooseRelocation(id) })
+					ui.DynamicOn(func() string {
+						t := current.Get()
+						if t.Error == "" {
+							return ""
+						}
+						return taskError(*t)
+					}, func(message string) {
+						if message == "" {
 							return
 						}
-						ui.Button(locales.TransferChangeLocation()).Disabled(w.app == nil || t.Metadata == "").OnClick(func() {
-							w.chooseRelocation(t.ID)
+						ui.Text(message).Style(s.FontSize(11), s.TextColor(p.orange), s.Padding(12), s.Radius(7), s.Background(p.orange.Alpha(.09)))
+						ui.Button(locales.TransferRetry()).Disabled(w.app == nil).OnClick(func() {
+							w.app.execute(session.Command{Kind: session.CommandResume, IDs: []string{id}})
 						})
-						if t.Error != "" {
-							ui.Text(taskError(*t)).Style(s.FontSize(11), s.TextColor(p.orange), s.Padding(12), s.Radius(7), s.Background(p.orange.Alpha(.09)))
-							ui.Button(locales.TransferRetry()).Disabled(w.app == nil).OnClick(func() {
-								w.app.execute(session.Command{Kind: session.CommandResume, IDs: []string{t.ID}})
-							})
-						}
-
 					})
 				case 2:
-					ui.Dynamic(func() {
-						w.observe()
-						t := w.chosen()
-						if t == nil {
-							return
-						}
-						ui.Text(locales.TransferPeerCount(t.Peers))
-						proxy := w.snapshot.PeerProxy
-						if !proxy.At.IsZero() {
-							ui.Column().Style(s.Gap(4), s.Padding(8, 0)).Children(func() {
-								ui.Text(locales.PeerProxyRecentFailure()).Style(s.FontSize(11), s.FontWeight(s.Bold))
-								ui.Text(proxy.At.Local().Format("15:04:05")+" · "+peerProxyFailureText(proxy)).Style(s.FontSize(11), s.TextColor(p.orange))
-								if proxy.FallbackTried {
-									label, color := locales.PeerProxyFallbackConnected(), s.Palette.TextMuted
-									if proxy.FallbackFailed != "" {
-										label, color = locales.PeerProxyFallbackFailed()+" · "+peerDialCauseText(proxy.FallbackFailed), p.orange
-									}
-									ui.Text(label).Style(s.FontSize(11), s.TextColor(color))
-								}
-							})
-						}
-						ui.Text("Tracker").Style(s.FontWeight(s.Bold))
-						if len(t.Trackers) == 0 {
-							ui.Text(locales.TrackerNoObservations()).Style(s.TextColor(s.Palette.TextMuted))
-						}
-						for _, tr := range t.Trackers {
-							ui.Text(tr).Style(s.FontSize(12), s.MaxLines(2))
-						}
-						for _, tracker := range t.Diagnostics {
-							state := map[string]string{"waiting": locales.TrackerWaiting(), "announcing": locales.TrackerAnnouncing(), "ok": locales.TrackerSucceeded(), "failed": locales.TrackerFailed()}[tracker.State]
-							detail := map[string]string{"timeout": locales.TrackerTimeout(), "dns": locales.TrackerDnsFailed(), "refused": locales.TrackerRefused(), "authorization": locales.TrackerUnauthorized(), "announce": locales.TrackerError()}[tracker.Detail]
-							ui.Text(tracker.Host+" · "+state).Style(s.FontSize(11), s.MaxLines(2))
-							if detail != "" {
-								ui.Text(detail).Style(s.FontSize(10), s.TextColor(p.orange))
-							}
-							if !tracker.Next.IsZero() {
-								ui.Text(locales.TrackerNextAnnounce(tracker.Next.Local().Format("15:04:05"))).Style(s.FontSize(10))
-							}
-						}
-						if t.Peers == 0 && proxy.At.IsZero() {
-							ui.Text(locales.TrackerWaitingHint()).Style(s.FontSize(11))
-						}
-						ui.Text(locales.TrackerPrivacyHint()).Style(s.FontSize(10), s.TextColor(s.Palette.TextMuted))
-					})
+					w.connections(id, p, current)
 				}
 			})
 		})
+	})
+}
+
+func (w *mainWindow) overview(id string, p palette, current *ui.Memo[*session.Task]) {
+	ui.Text(locales.TransferProgress()).Style(s.FontSize(10), s.TextColor(p.muted))
+	ui.Row().Style(s.Gap(2), s.Align(s.End), s.Padding(8, 0, 9, 0)).Children(func() {
+		ui.Text(func() string { return fmt.Sprintf("%.1f", progress(*current.Get())*100) }).Style(s.FontSize(26), s.FontWeight(600))
+		ui.Text("%").Style(s.FontSize(13), s.TextColor(p.muted))
+	})
+	ui.DynamicOn(func() session.Phase { return current.Get().Phase }, func(phase session.Phase) {
+		boundProgress(func() float64 { return progress(*current.Get()) }, taskColor(phase), p.track, 4)
+	})
+	ui.Text(func() string { t := current.Get(); return bytes(t.Done) + " / " + bytes(t.Size) }).Style(s.FontSize(10), s.TextColor(p.muted), s.Padding(9, 0, 0, 0))
+	ui.Row().Style(s.Gap(20), s.Padding(22, 0, 18, 0)).Children(func() {
+		inspectorRate(locales.TransferDownloadSpeed(), func() float64 { return current.Get().DownRate }, p.blue, p.muted)
+		inspectorRate(locales.TransferUploadSpeed(), func() float64 { return current.Get().UpRate }, p.text, p.muted)
+	})
+	ui.Column().Style(s.Padding(14, 0, 0, 0), s.BorderColor(p.line), s.Gap(12), s.BorderWidth(1, 0, 0, 0)).Children(func() {
+		detail := func(label string, value func() string) {
+			ui.Row().Style(s.Gap(8)).Children(func() {
+				ui.Text(label).Style(s.FontSize(10), s.TextColor(p.muted))
+				ui.Spacer()
+				ui.Text(value).Style(s.FontSize(10))
+			})
+		}
+		detail(locales.TransferTimeRemaining(), func() string { return eta(*current.Get()) })
+		detail(locales.TransferUploaded(), func() string { return bytes(current.Get().Uploaded) })
+		detail(locales.TransferShareRatio(), func() string {
+			t := current.Get()
+			return fmt.Sprintf("%.2f", float64(t.Uploaded)/float64(max(1, t.TotalSize)))
+		})
+		detail(locales.TransferConnectedPeers(), func() string { return fmt.Sprint(current.Get().Peers) })
+		detail(locales.TransferDateAdded(), func() string { return current.Get().Added.Format("01-02 15:04") })
+	})
+	ui.Column().Style(s.Margin(17, 0, 0, 0), s.Padding(17, 0, 0, 0), s.BorderColor(p.line), s.Gap(10), s.BorderWidth(1, 0, 0, 0)).Children(func() {
+		ui.Text(locales.FilesSaveLocation()).Style(s.FontSize(10), s.TextColor(p.muted))
+		loc := ui.Row().Style(s.Gap(7)).Focusable().Label(locales.FilesReveal(runtime.GOOS))
+		loc.Children(func() {
+			glyph("folder", 15, p.blue)
+			ui.Text(func() string { return compactPath(current.Get().Destination) }).Style(s.FontSize(10), s.SingleLine(true), s.Grow(1), s.MinWidth(0)).TruncateStart().Tooltip(func() string { return current.Get().Destination })
+			glyph("external", 15, p.blue)
+		})
+		loc.OnClick(func() { w.reveal(current.Peek().Destination) })
+	})
+	type seedPolicy struct {
+		ratio float64
+		limit int64
+		super bool
+	}
+	ui.DynamicOn(func() seedPolicy {
+		t := current.Get()
+		return seedPolicy{t.SeedRatio, t.SeedLimitSeconds, t.SuperSeeding}
+	}, func(policy seedPolicy) {
+		seed := locales.SeedingKeep()
+		if policy.ratio == 0 {
+			seed = locales.SeedingStopAfterDownload()
+		}
+		note := locales.SeedingForever()
+		if policy.ratio == 0 {
+			note = ""
+		}
+		if policy.ratio > 0 {
+			note = locales.SeedingRatioGoal(policy.ratio)
+		}
+		ui.Text(seed+"\n"+note).Style(s.FontSize(10), s.TextColor(p.muted), s.Padding(18, 0, 0, 0))
+		change := actionButton("settings", locales.SeedingPolicy(), false).Style(s.FontSize(10), s.TextColor(p.blue), s.Margin(10, 0)).Disabled(w.app == nil)
+		change.Menu(func(m *ui.Menu) {
+			for _, v := range []struct {
+				label string
+				ratio float64
+			}{{locales.SeedingStopOnCompletion(), 0}, {locales.SeedingRatioTwo(), 2}, {locales.SeedingForever(), -1}} {
+				m.Item(v.label).OnClick(func() {
+					w.app.execute(session.Command{Kind: session.CommandSeedRatio, IDs: []string{id}, Ratio: v.ratio})
+				})
+			}
+			m.Separator()
+			m.Item(locales.SeedingSuperSeeding()).Checked(policy.super).OnClick(func() {
+				w.app.execute(session.Command{Kind: session.CommandSuperSeeding, IDs: []string{id}, SuperSeeding: !policy.super})
+			})
+		})
+		ui.Text(func() string { return locales.SeedingElapsed(float64(current.Get().SeedSeconds) / 3600) }).Style(s.FontSize(10), s.TextColor(p.muted))
+		durationLabel := locales.SeedingUnlimitedDuration()
+		if policy.limit > 0 {
+			durationLabel = locales.SeedingDurationLimit(float64(policy.limit) / 3600)
+		}
+		menuControl(locales.SeedingDuration(), durationLabel).Disabled(w.app == nil).Menu(func(m *ui.Menu) {
+			for _, hours := range []int64{0, 1, 24, 72} {
+				label := locales.SeedingUnlimitedDuration()
+				if hours > 0 {
+					label = locales.SeedingDurationLimit(float64(hours))
+				}
+				m.Item(label).Checked(policy.limit == hours*3600).OnClick(func() {
+					w.app.execute(session.Command{Kind: session.CommandSeedDuration, IDs: []string{id}, SeedLimitSeconds: hours * 3600})
+				})
+			}
+		})
+	})
+}
+
+func inspectorRate(label string, value func() float64, color, muted s.Color) {
+	parts := ui.NewMemo(func() [2]string {
+		number, unit := rateParts(value())
+		return [2]string{number, unit}
+	})
+	ui.Column().Style(s.Grow(1), s.Gap(7)).Children(func() {
+		ui.Text(label).Style(s.FontSize(10), s.TextColor(muted))
+		ui.Row().Style(s.Gap(3), s.Align(s.End)).Children(func() {
+			ui.Text(func() string { return parts.Get()[0] }).Style(s.FontSize(16), s.FontWeight(s.Bold), s.TextColor(color))
+			ui.Text(func() string { return parts.Get()[1] }).Style(s.FontSize(10), s.TextColor(muted), s.Padding(0, 0, 1, 0))
+		})
+	})
+}
+
+func canReannounce(t *session.Task) bool {
+	if !t.Run || t.Removing || t.Error != "" || t.Phase == session.PhaseQueued {
+		return false
+	}
+	for _, raw := range t.Source.Trackers {
+		u, err := url.Parse(raw)
+		if err == nil && u.Host != "" {
+			switch u.Scheme {
+			case "http", "https", "udp", "udp4", "udp6":
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (w *mainWindow) connections(id string, p palette, current *ui.Memo[*session.Task]) {
+	ui.Text(func() string { return locales.TransferPeerCount(current.Get().Peers) })
+	ui.Button(locales.TrackerReannounce()).Disabled(func() bool { return w.app == nil || !canReannounce(current.Get()) }).OnClick(func() {
+		w.app.execute(session.Command{Kind: session.CommandReannounce, IDs: []string{id}})
+	})
+	type connections struct {
+		proxy       session.PeerProxyStatus
+		trackers    []string
+		diagnostics []session.TrackerStatus
+		waiting     bool
+	}
+	details := ui.NewMemoFunc(func() connections {
+		t := current.Get()
+		return connections{w.snapshot.PeerProxy, t.Trackers, t.Diagnostics, t.Peers == 0}
+	}, func(a, b connections) bool {
+		return a.proxy == b.proxy && a.waiting == b.waiting && slices.Equal(a.trackers, b.trackers) && slices.Equal(a.diagnostics, b.diagnostics)
+	})
+	ui.Dynamic(func() {
+		state := details.Get()
+		proxy := state.proxy
+		if !proxy.At.IsZero() {
+			ui.Column().Style(s.Gap(4), s.Padding(8, 0)).Children(func() {
+				ui.Text(locales.PeerProxyRecentFailure()).Style(s.FontSize(11), s.FontWeight(s.Bold))
+				ui.Text(proxy.At.Local().Format("15:04:05")+" · "+peerProxyFailureText(proxy)).Style(s.FontSize(11), s.TextColor(p.orange))
+				if proxy.FallbackTried {
+					label, color := locales.PeerProxyFallbackConnected(), s.Palette.TextMuted
+					if proxy.FallbackFailed != "" {
+						label, color = locales.PeerProxyFallbackFailed()+" · "+peerDialCauseText(proxy.FallbackFailed), p.orange
+					}
+					ui.Text(label).Style(s.FontSize(11), s.TextColor(color))
+				}
+			})
+		}
+		ui.Text("Tracker").Style(s.FontWeight(s.Bold))
+		if len(state.trackers) == 0 {
+			ui.Text(locales.TrackerNoObservations()).Style(s.TextColor(s.Palette.TextMuted))
+		}
+		for _, tr := range state.trackers {
+			ui.Text(tr).Style(s.FontSize(12), s.MaxLines(2))
+		}
+		for _, tracker := range state.diagnostics {
+			state := map[string]string{"waiting": locales.TrackerWaiting(), "announcing": locales.TrackerAnnouncing(), "ok": locales.TrackerSucceeded(), "failed": locales.TrackerFailed()}[tracker.State]
+			detail := map[string]string{"timeout": locales.TrackerTimeout(), "dns": locales.TrackerDnsFailed(), "refused": locales.TrackerRefused(), "authorization": locales.TrackerUnauthorized(), "announce": locales.TrackerError()}[tracker.Detail]
+			ui.Text(tracker.Host+" · "+state).Style(s.FontSize(11), s.MaxLines(2))
+			if detail != "" {
+				ui.Text(detail).Style(s.FontSize(10), s.TextColor(p.orange))
+			}
+			if !tracker.Next.IsZero() {
+				ui.Text(locales.TrackerNextAnnounce(tracker.Next.Local().Format("15:04:05"))).Style(s.FontSize(10))
+			}
+		}
+		if state.waiting && proxy.At.IsZero() {
+			ui.Text(locales.TrackerWaitingHint()).Style(s.FontSize(11))
+		}
+		ui.Text(locales.TrackerPrivacyHint()).Style(s.FontSize(10), s.TextColor(s.Palette.TextMuted))
 	})
 }
 

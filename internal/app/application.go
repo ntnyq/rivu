@@ -32,6 +32,7 @@ type application struct {
 	post                           func(func())
 	showAdd                        func([]string)
 	ready, quitting, shutdownReady bool
+	watchSettings                  chan struct{}
 	cancel                         context.CancelFunc
 	powerDone                      <-chan struct{}
 	powerResume                    func()
@@ -41,7 +42,7 @@ type application struct {
 }
 
 func newApplication(store *config.Store) *application {
-	a := &application{store: store, errorsSeen: map[string]string{}}
+	a := &application{store: store, watchSettings: make(chan struct{}, 1), errorsSeen: map[string]string{}}
 	// RunOnMain runs inline on the UI thread. Enter it from a worker so queue
 	// delivery waits until the current native close cascade has returned.
 	a.post = func(fn func()) { go mygo.RunOnMain(fn) }

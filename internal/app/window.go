@@ -19,11 +19,13 @@ type mainWindow struct {
 	snapshot                              session.Snapshot
 	diskFree, diskTotal                   int64
 	sidebarHidden, inspector              bool
-	listState                             *ui.ListElement[session.Task, string]
+	listState                             *ui.ListElement[taskListItem, string]
 	selected                              *ui.Set[string]
 	filter, sort, tab                     int
 	search                                *ui.Signal[string]
-	tagFilter, tagsDraft, tagsTask        string
+	tagsDraft                             tagDraft
+	inspectorWidth                        *ui.Signal[float32]
+	tagFilter, tagsTask                   string
 	commandPalette                        *uicommand.State
 	fileTask                              string
 	fileState                             fileTreeState
@@ -38,6 +40,7 @@ func newWindow(store *config.Store) *mainWindow {
 		windowBase:     &windowBase{},
 		commandPalette: uicommand.NewState(),
 		search:         ui.NewSignal(""),
+		inspectorWidth: ui.NewSignal(defaultInspectorWidth),
 		relocateOpen:   ui.NewSignal(false),
 		removeOpen:     ui.NewSignal(false),
 		quitConfirm:    ui.NewSignal(false),

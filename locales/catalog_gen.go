@@ -2053,25 +2053,25 @@ func (msgs Messages) SeedingPolicy() string {
 	return Catalog.Format(msgs.locale, "seedingPolicy", nil)
 }
 
-// SeedingRatioGoal says "Stop automatically at a share ratio of {ratio, number, ::.0 group-off}"
+// SeedingRatioGoal says "Stop automatically at a share ratio of {ratio, number, ::.0# group-off}"
 // in the language the app shows.
 func SeedingRatioGoal(ratio float64) string {
 	return Catalog.Say("seedingRatioGoal", map[string]any{"ratio": ratio})
 }
 
-// SeedingRatioGoal says "Stop automatically at a share ratio of {ratio, number, ::.0 group-off}"
+// SeedingRatioGoal says "Stop automatically at a share ratio of {ratio, number, ::.0# group-off}"
 // in the language of msgs.
 func (msgs Messages) SeedingRatioGoal(ratio float64) string {
 	return Catalog.Format(msgs.locale, "seedingRatioGoal", map[string]any{"ratio": ratio})
 }
 
-// SeedingRatioProgress says "Ratio {ratio, number, ::.00 group-off} / {goal, number, ::.0 group-off}"
+// SeedingRatioProgress says "Ratio {ratio, number, ::.00 group-off} / {goal, number, ::.0# group-off}"
 // in the language the app shows.
 func SeedingRatioProgress(ratio float64, goal float64) string {
 	return Catalog.Say("seedingRatioProgress", map[string]any{"ratio": ratio, "goal": goal})
 }
 
-// SeedingRatioProgress says "Ratio {ratio, number, ::.00 group-off} / {goal, number, ::.0 group-off}"
+// SeedingRatioProgress says "Ratio {ratio, number, ::.00 group-off} / {goal, number, ::.0# group-off}"
 // in the language of msgs.
 func (msgs Messages) SeedingRatioProgress(ratio float64, goal float64) string {
 	return Catalog.Format(msgs.locale, "seedingRatioProgress", map[string]any{"ratio": ratio, "goal": goal})
@@ -2111,6 +2111,18 @@ func SeedingStopOnCompletion() string {
 // in the language of msgs.
 func (msgs Messages) SeedingStopOnCompletion() string {
 	return Catalog.Format(msgs.locale, "seedingStopOnCompletion", nil)
+}
+
+// SeedingSuperSeeding says "Super-seeding"
+// in the language the app shows.
+func SeedingSuperSeeding() string {
+	return Catalog.Say("seedingSuperSeeding", nil)
+}
+
+// SeedingSuperSeeding says "Super-seeding"
+// in the language of msgs.
+func (msgs Messages) SeedingSuperSeeding() string {
+	return Catalog.Format(msgs.locale, "seedingSuperSeeding", nil)
 }
 
 // SeedingUnlimitedDuration says "Unlimited duration"
@@ -2749,13 +2761,13 @@ func (msgs Messages) SettingsSchedule() string {
 	return Catalog.Format(msgs.locale, "settingsSchedule", nil)
 }
 
-// SettingsScheduleEnd says "End HH:MM"
+// SettingsScheduleEnd says "End"
 // in the language the app shows.
 func SettingsScheduleEnd() string {
 	return Catalog.Say("settingsScheduleEnd", nil)
 }
 
-// SettingsScheduleEnd says "End HH:MM"
+// SettingsScheduleEnd says "End"
 // in the language of msgs.
 func (msgs Messages) SettingsScheduleEnd() string {
 	return Catalog.Format(msgs.locale, "settingsScheduleEnd", nil)
@@ -2773,13 +2785,13 @@ func (msgs Messages) SettingsScheduleHint() string {
 	return Catalog.Format(msgs.locale, "settingsScheduleHint", nil)
 }
 
-// SettingsScheduleStart says "Start HH:MM"
+// SettingsScheduleStart says "Start"
 // in the language the app shows.
 func SettingsScheduleStart() string {
 	return Catalog.Say("settingsScheduleStart", nil)
 }
 
-// SettingsScheduleStart says "Start HH:MM"
+// SettingsScheduleStart says "Start"
 // in the language of msgs.
 func (msgs Messages) SettingsScheduleStart() string {
 	return Catalog.Format(msgs.locale, "settingsScheduleStart", nil)
@@ -3335,6 +3347,18 @@ func TrackerPrivacyHint() string {
 // in the language of msgs.
 func (msgs Messages) TrackerPrivacyHint() string {
 	return Catalog.Format(msgs.locale, "trackerPrivacyHint", nil)
+}
+
+// TrackerReannounce says "Reannounce to trackers"
+// in the language the app shows.
+func TrackerReannounce() string {
+	return Catalog.Say("trackerReannounce", nil)
+}
+
+// TrackerReannounce says "Reannounce to trackers"
+// in the language of msgs.
+func (msgs Messages) TrackerReannounce() string {
+	return Catalog.Format(msgs.locale, "trackerReannounce", nil)
 }
 
 // TrackerRefused says "Connection refused"
@@ -3997,13 +4021,13 @@ func (msgs Messages) TransferStatus() string {
 	return Catalog.Format(msgs.locale, "transferStatus", nil)
 }
 
-// TransferTags says "Tags (comma separated)"
+// TransferTags says "Tags"
 // in the language the app shows.
 func TransferTags() string {
 	return Catalog.Say("transferTags", nil)
 }
 
-// TransferTags says "Tags (comma separated)"
+// TransferTags says "Tags"
 // in the language of msgs.
 func (msgs Messages) TransferTags() string {
 	return Catalog.Format(msgs.locale, "transferTags", nil)

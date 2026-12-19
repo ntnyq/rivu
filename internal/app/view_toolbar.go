@@ -1,15 +1,12 @@
 package app
 
 import (
-	"slices"
-
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/ntnyq/rivu/internal/session"
 	"github.com/ntnyq/rivu/locales"
 )
 
-func (w *mainWindow) toolbar(p palette, inset float32, tasks *ui.Memo[[]session.Task]) {
+func (w *mainWindow) toolbar(p palette, inset float32, tasks *ui.Memo[[]taskListItem], tags *ui.Memo[[]string]) {
 	left := float32(20)
 	if w.sidebarHidden {
 		left += inset
@@ -26,27 +23,18 @@ func (w *mainWindow) toolbar(p palette, inset float32, tasks *ui.Memo[[]session.
 			ui.Text(func() string { return locales.TransferCount(len(tasks.Get())) }).Style(s.FontSize(10), s.TextColor(p.muted))
 		})
 		ui.Spacer()
-		ui.Dynamic(func() {
-			w.observe()
-			tags := []string{""}
-			for _, task := range w.snapshot.Tasks {
-				for _, tag := range task.Tags {
-					if !slices.Contains(tags, tag) {
-						tags = append(tags, tag)
-					}
-				}
-			}
-			label := w.tagFilter
+		ui.DynamicOn(func() string { w.observe(); return w.tagFilter }, func(selected string) {
+			label := selected
 			if label == "" {
 				label = locales.TransferAllTags()
 			}
 			menuControl(locales.TransferFilterTag(), label).Style(s.Width(95)).Menu(func(m *ui.Menu) {
-				for _, tag := range tags {
+				for _, tag := range append([]string{""}, tags.Peek()...) {
 					label := tag
 					if label == "" {
 						label = locales.TransferAllTags()
 					}
-					m.Item(label).Checked(w.tagFilter == tag).OnClick(func() {
+					m.Item(label).Checked(selected == tag).OnClick(func() {
 						w.tagFilter = tag
 						w.refresh()
 					})
@@ -67,11 +55,13 @@ func (w *mainWindow) toolbar(p palette, inset float32, tasks *ui.Memo[[]session.
 			w.remove()
 		})
 		ui.Box().Style(s.Width(1), s.Height(18), s.Background(p.line))
-		ui.Row().Style(s.Width(164), s.Height(29), s.Padding(0, 8), s.Gap(6), s.Radius(7), s.Background(p.track.Alpha(.65))).Children(func() {
-			glyph("search", 14, p.muted)
-			ui.TextInput(w.search).Placeholder(locales.TransferSearch()).Label(locales.TransferSearch()).Style(s.Grow(1), s.MinWidth(0), s.FontSize(11), s.Background(s.Transparent), s.BorderWidth(0), s.BorderColor(s.Transparent), s.Padding(0))
-		})
-		iconButton("panel", locales.TransferToggleDetails()).Disabled(disabled).OnClick(func() {
+		ui.SearchField(w.search).Placeholder(locales.TransferSearch()).Label(locales.TransferSearch()).Style(s.Width(164), s.MinWidth(90), s.Height(29), s.FontSize(11), s.Background(p.track.Alpha(.65)), s.Radius(7), s.BorderWidth(0))
+		iconButton("panel", locales.TransferToggleDetails()).Disabled(disabled).Description(func() string {
+			if disabled() {
+				return locales.TransferSelectHint()
+			}
+			return ""
+		}).OnClick(func() {
 			w.inspector = !w.inspector
 			w.refresh()
 		})

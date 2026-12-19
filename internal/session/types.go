@@ -12,6 +12,8 @@ const (
 	CommandVerify       CommandKind = "verify"
 	CommandPriority     CommandKind = "priority"
 	CommandRemove       CommandKind = "remove"
+	CommandReannounce   CommandKind = "reannounce"
+	CommandSuperSeeding CommandKind = "superSeeding"
 	CommandSeedRatio    CommandKind = "seedRatio"
 	CommandSeedDuration CommandKind = "seedDuration"
 	CommandStartFirst   CommandKind = "startFirst"

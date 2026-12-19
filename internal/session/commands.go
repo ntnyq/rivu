@@ -27,6 +27,14 @@ func (m *Manager) Execute(ctx context.Context, cmd Command) error {
 	if err := cmd.validate(m.state.Tasks); err != nil {
 		return err
 	}
+	if cmd.Kind == CommandReannounce {
+		id := cmd.IDs[0]
+		if !m.active[id] {
+			return problem.Message(problem.Engine, locales.Messages.TorrentNotAdded, nil)
+		}
+		m.engine.Reannounce(id)
+		return nil
+	}
 	next := cloneState(m.state)
 	stopIDs := []string{}
 	selectedIDs := []string{}
@@ -81,6 +89,8 @@ func (m *Manager) Execute(ctx context.Context, cmd Command) error {
 				return err
 			}
 			stopIDs = append(stopIDs, r.ID)
+		case CommandSuperSeeding:
+			r.SuperSeeding = cmd.SuperSeeding
 		case CommandSeedRatio:
 			r.SeedRatio = cmd.Ratio
 			r.SeedOverride = false
@@ -138,6 +148,10 @@ func (m *Manager) Execute(ctx context.Context, cmd Command) error {
 	}
 	for _, id := range selectedIDs {
 		switch cmd.Kind {
+		case CommandSuperSeeding:
+			if m.active[id] {
+				m.engine.SetSuperSeeding(id, cmd.SuperSeeding)
+			}
 		case CommandTags, CommandSeedRatio, CommandSeedDuration, CommandNotified:
 		default:
 			delete(m.holds, id)

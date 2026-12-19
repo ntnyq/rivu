@@ -151,6 +151,24 @@ func TestFilesInspectorScrollsPastFormerPage(t *testing.T) {
 			if !tt.HasText("file-199") {
 				t.Fatal("outline could not scroll to last file")
 			}
+			if width >= 1060 {
+				x := float32(width) - defaultInspectorWidth
+				tt.Drag(ui.Point{X: x, Y: 280}, ui.Point{X: x - 82, Y: 280})
+				resized := w.inspectorWidth.Peek()
+				if resized <= defaultInspectorWidth {
+					t.Fatal("divider did not resize inspector")
+				}
+				for range 2 {
+					if err := tt.Click(locales.TransferToggleDetails()); err != nil {
+						t.Fatal(err)
+					}
+					tt.Frame()
+				}
+				if !tt.HasText("file-199") || w.inspectorWidth.Peek() != resized {
+					t.Fatal("collapse lost scroll or width")
+				}
+			}
+
 		})
 	}
 }
@@ -226,5 +244,86 @@ func TestVirtualTaskListReachesLastTask(t *testing.T) {
 	tt.Frame()
 	if !tt.HasText("Task 999") {
 		t.Fatal("cannot reach end of virtual list")
+	}
+}
+
+func TestScheduleAndBandwidthControls(t *testing.T) {
+	useTestLanguage(t, "en")
+	w := &settingsWindow{windowBase: &windowBase{}, downloadLimit: bandwidthValue(1500), scheduleStart: "23:59"}
+	tt := ui.NewTester(func() {
+		ui.Column().Children(func() {
+			w.bandwidthField("Speed", &w.downloadLimit, false)
+			timeField("Start", &w.scheduleStart)
+		})
+	}, 500, 220)
+	tt.SetRegion(i18n.Region{Locale: "en-GB", HourCycle: 24})
+	if err := tt.Click("23"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Key(0, ui.KeyUp)
+	if w.scheduleStart != "00:59" {
+		t.Fatalf("time did not wrap at midnight: %s", w.scheduleStart)
+	}
+	if err := tt.Click("Increase"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := w.downloadLimit.bytes(); err != nil || got != 2500 {
+		t.Fatalf("stepped bandwidth = %d, %v", got, err)
+	}
+	if err := tt.Click("Speed " + locales.SettingsBandwidthUnit()); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem("MB/s"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := w.downloadLimit.bytes(); err != nil || got != 2500 || w.downloadLimit.unit != 1000000 {
+		t.Fatalf("converted bandwidth = %d, %v", got, err)
+	}
+}
+
+func TestReannounceAvailability(t *testing.T) {
+	task := fixtureSnapshot().Tasks[0]
+	for _, tracker := range []string{"https://example.org/announce", "udp://localhost:9000", "http://localhost:9000", "udp4://localhost:7000"} {
+		task.Source.Trackers = []string{tracker}
+		if !canReannounce(&task) {
+			t.Errorf("disabled for %s", tracker)
+		}
+	}
+	task.Phase = session.PhaseQueued
+	if canReannounce(&task) {
+		t.Fatal("enabled for queued task")
+	}
+	task.Phase = session.PhaseMetadata
+	task.Source.Trackers = []string{"wss://example.org"}
+	if canReannounce(&task) {
+		t.Fatal("enabled with only websocket trackers")
+	}
+	task.Source.Trackers = []string{"http://localhost:9000"}
+	task.Run = false
+	if canReannounce(&task) {
+		t.Fatal("enabled for paused task")
+	}
+}
+
+func TestLiveTagFilterMenu(t *testing.T) {
+	useTestLanguage(t, "en")
+	store, err := config.Open(filepath.Join(t.TempDir(), "settings.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := newWindow(store)
+	w.snapshot = fixtureSnapshot()
+	tt := ui.NewTester(w.view, 1180, 760)
+	tt.Frame()
+	w.dispatch(func() { w.snapshot.Tasks[0].Tags = []string{"images"} })
+	tt.Frame()
+	if err := tt.Click(locales.TransferFilterTag()); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem("images"); err != nil {
+		t.Fatal(err)
+	}
+	if len(w.visible()) != 1 || !tt.HasText(w.snapshot.Tasks[0].Source.Name) {
+		t.Fatal("tag filter lost its task")
 	}
 }

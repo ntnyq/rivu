@@ -2,7 +2,7 @@
 
 ## Organize with tags
 
-Enter comma-separated tags in a task's inspector, then use the toolbar's tag filter to find related transfers. You can also assign tags when reviewing a new download.
+In the inspector or import preview, type a tag and press Enter or comma. Choose a suggestion to reuse an existing tag. Click its × to remove it. In the inspector, choose **Save Tags**. Use the toolbar filter to find tasks with a particular tag.
 
 For example, use `linux, images` for operating-system downloads and `archives` for data collections.
 
@@ -10,7 +10,7 @@ For example, use `linux, images` for operating-system downloads and `archives` f
 
 1. Open **Settings → Automation**.
 2. Enable the daily speed-limit interval.
-3. Enter start and end times in `HH:MM`, using local time.
+3. Set the local start and end times. The time fields follow your system’s 12- or 24-hour clock. Use the arrow keys to switch between hours and minutes and adjust each value.
 4. Set the temporary download and upload limits, then save.
 
 An interval can cross midnight, such as **22:00–08:00**. During that interval, Rivu applies the temporary limits.
@@ -26,7 +26,7 @@ Schedules never resume manually paused tasks.
 3. Optionally add an automatic tag.
 4. Save the settings and place `.torrent` files in that folder.
 
-Rivu checks the folder every 10 seconds and waits until file content is identical in two scans before importing. New tasks use your default download directory.
+Rivu checks new, changed and renamed files, then reads them again after a short delay. It imports only when two reads return identical content. A full scan at startup and once a minute catches missed changes and works when native file notifications are unavailable. New tasks use your default download directory.
 
 The watched folder:
 

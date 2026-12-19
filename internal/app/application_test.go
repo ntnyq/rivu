@@ -142,6 +142,8 @@ func (lifecycleEngine) Observe(string) session.Observation {
 	return session.Observation{Phase: session.PhaseMetadata}
 }
 func (lifecycleEngine) Limits(int64, int64)                      {}
+func (lifecycleEngine) Reannounce(string)                        {}
+func (lifecycleEngine) SetSuperSeeding(string, bool)             {}
 func (lifecycleEngine) SetPeerProxyFallback(bool)                {}
 func (lifecycleEngine) PeerProxyStatus() session.PeerProxyStatus { return session.PeerProxyStatus{} }
 func (lifecycleEngine) Close() error                             { return nil }

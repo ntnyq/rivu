@@ -43,7 +43,15 @@ func (w *settingsWindow) bandwidthField(label string, value *bandwidthInput, lin
 	}
 	row.Children(func() {
 		ui.Text(label).Style(s.FontSize(11), s.Grow(1))
-		ui.TextInput(draftSignal(&value.value)).Label(label).Style(s.Width(80), s.FontSize(11))
+		step, smallest := "1.000", "0.001"
+		if value.unit == 1000000 {
+			step, smallest = "0.100000", "0.000001"
+		}
+		minimum := "0"
+		if value == &w.slowDownload || value == &w.slowUpload {
+			minimum = smallest
+		}
+		ui.DecimalInput(draftSignal(&value.value), minimum, "", step).Label(label).Style(s.FontSize(11))
 		unit := "KB/s"
 		if value.unit == 1000000 {
 			unit = "MB/s"
@@ -82,8 +90,8 @@ func (w *settingsWindow) seedingControl(mode *int) {
 func (w *settingsWindow) automationView() {
 	settingGroup(func() {
 		w.switchRow(locales.SettingsSchedule(), locales.SettingsScheduleHint(), &w.settings.ScheduleEnabled, false, true)
-		settingField(locales.SettingsScheduleStart(), &w.scheduleStart, true)
-		settingField(locales.SettingsScheduleEnd(), &w.scheduleEnd, true)
+		timeField(locales.SettingsScheduleStart(), &w.scheduleStart)
+		timeField(locales.SettingsScheduleEnd(), &w.scheduleEnd)
 	})
 	settingGroup(func() {
 		w.switchRow(locales.SettingsWatchFolder(), locales.SettingsWatchFolderHint(), &w.settings.WatchEnabled, false, true)
@@ -91,4 +99,12 @@ func (w *settingsWindow) automationView() {
 		settingField(locales.SettingsWatchTag(), &w.settings.WatchTag, true)
 	})
 	ui.Text(locales.SettingsAutomationHint()).Style(s.FontSize(11))
+}
+
+func timeField(label string, draft *string) {
+	// Use a date in UTC so a local DST transition cannot change a wall time.
+	initial, _ := time.Parse("15:04", *draft)
+	tm := ui.NewSignal(initial)
+	ui.Watch(tm.Get, func(v, _ time.Time) { *draft = v.Format("15:04") })
+	settingControl(label, true, func() { ui.TimeInput(tm).Label(label) })
 }

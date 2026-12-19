@@ -14,7 +14,10 @@ func (w *settingsWindow) resetSettings() {
 	s := w.settings
 	w.destination = s.Destination
 	w.concurrent = strconv.Itoa(s.Concurrent)
-	w.seedRatio = strconv.FormatFloat(s.SeedRatio, 'f', 1, 64)
+	w.seedRatio = strconv.FormatFloat(s.SeedRatio, 'f', -1, 64)
+	if s.SeedRatio <= 0 {
+		w.seedRatio = "2"
+	}
 	w.downloadLimit = bandwidthValue(s.DownloadLimit)
 	w.uploadLimit = bandwidthValue(s.UploadLimit)
 	w.slowDownload = bandwidthValue(s.SlowDownload)
@@ -153,7 +156,10 @@ func (w *settingsWindow) renderSettings(goos string) {
 								settingField(locales.SettingsConcurrency(), &w.concurrent, true)
 								w.seedingControl(&w.seedMode)
 								if w.seedMode == 1 {
-									settingField(locales.SettingsSeedRatio(), &w.seedRatio, true)
+									label := locales.SettingsSeedRatio()
+									settingControl(label, true, func() {
+										ui.DecimalInput(draftSignal(&w.seedRatio), "0.01", "", "0.10").Label(label)
+									})
 								}
 								settingField(locales.SettingsSeedHours(), &w.seedHours, true)
 							})
@@ -199,6 +205,11 @@ func (w *settingsWindow) renderSettings(goos string) {
 	})
 }
 func settingField(label string, value *string, line bool) {
+	settingControl(label, line, func() {
+		ui.TextInput(draftSignal(value)).Label(label).Style(style.Width(145), style.FontSize(11))
+	})
+}
+func settingControl(label string, line bool, control func()) {
 	row := ui.Row().Style(style.Padding(12, 0), style.Gap(10))
 	if line {
 		row.Style(style.BorderWidth(1, 0, 0, 0), style.BorderColor(style.Palette.Border))
@@ -206,6 +217,6 @@ func settingField(label string, value *string, line bool) {
 	row.Children(func() {
 		ui.Text(label).Style(style.FontSize(12))
 		ui.Spacer()
-		ui.TextInput(draftSignal(value)).Label(label).Style(style.Width(145), style.FontSize(11))
+		control()
 	})
 }

@@ -1,20 +1,23 @@
 package app
 
 import (
+	"slices"
 	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/ntnyq/rivu/internal/session"
 	"github.com/ntnyq/rivu/locales"
 )
+
+const defaultInspectorWidth float32 = 271
 
 func (w *mainWindow) view() { themedView(w.renderMain) }
 func (w *mainWindow) renderMain() {
 	c := ui.Current()
 	p := designTheme()
 	c.Root().Style(s.Background(p.surface))
-	tasks := ui.NewMemoFunc(func() []session.Task { w.observe(); return w.visible() }, nil)
+	tasks := ui.NewMemoFunc(func() []taskListItem { w.observe(); return w.visible() }, slices.Equal[[]taskListItem])
+	tags := ui.NewMemoFunc(func() []string { w.observe(); return tagOptions(w.snapshot.Tasks) }, slices.Equal[[]string])
 	root := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill))
 	root.OnFileDrop(func(paths []string) {
 		if w.app != nil && len(paths) > 0 {
@@ -23,12 +26,7 @@ func (w *mainWindow) renderMain() {
 	})
 	root.Children(func() {
 		ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Align(s.Stretch)).Children(func() {
-			ui.Dynamic(func() {
-				w.observe()
-				if !w.sidebarHidden {
-					w.sidebar(p)
-				}
-			})
+			w.sidebar(p)
 			ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 				ui.DynamicOn(func() float32 {
 					w.observe()
@@ -36,13 +34,14 @@ func (w *mainWindow) renderMain() {
 						return c.TitleBar().Get().Left
 					}
 					return -1
-				}, func(inset float32) { w.toolbar(p, inset, tasks) })
-				ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Align(s.Stretch)).Children(func() {
-					ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-						w.taskList(p, tasks)
-					})
-					ui.Show(func() bool { w.observe(); return c.Size().Get().Width >= 1060 && w.inspector && w.chosen() != nil }, w.inspectorView)
-				})
+				}, func(inset float32) { w.toolbar(p, inset, tasks, tags) })
+				ui.Split(w.inspectorWidth, func() {
+					w.taskList(p, tasks)
+				}, func() {
+					ui.Show(func() bool { return c.Size().Get().Width >= 1060 }, func() { w.inspectorView(p, tags) })
+				}).Second().Reset(defaultInspectorWidth).Limits(ui.SplitLimits{FirstMin: 420, SecondMin: defaultInspectorWidth, SecondMax: 540}).Gap(0).
+					Collapsed(func() bool { w.observe(); return !w.inspector || c.Size().Get().Width < 1060 || w.chosen() == nil }).
+					Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill))
 			})
 		})
 		w.statusBar(p)
@@ -57,7 +56,7 @@ func (w *mainWindow) renderMain() {
 		})
 		ui.DialogBase(open, func(_, panel ui.Element) {
 			panel.Style(s.Width(310), s.Height(550)).Children(func() {
-				w.inspectorView()
+				w.inspectorView(p, tags)
 				actionButton("x", locales.TransferCloseDetails(), false).OnClick(func() { open.Set(false) })
 			})
 		})
@@ -66,7 +65,7 @@ func (w *mainWindow) renderMain() {
 	w.confirmations()
 }
 
-func (w *mainWindow) taskList(p palette, tasks *ui.Memo[[]session.Task]) {
+func (w *mainWindow) taskList(p palette, tasks *ui.Memo[[]taskListItem]) {
 	ui.DynamicOn(func() int { w.observe(); return w.sort }, func(int) {
 		ui.Row().Style(s.Height(38), s.NoShrink(true), s.Padding(0, 19), s.BorderColor(p.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 			ui.Text(locales.TransferNameAndProgress()).Style(s.FontSize(10), s.TextColor(p.muted))
@@ -83,9 +82,9 @@ func (w *mainWindow) taskList(p palette, tasks *ui.Memo[[]session.Task]) {
 		})
 	})
 	ui.Show(func() bool { return len(tasks.Get()) > 0 }, func() {
-		w.listState = ui.List(tasks, func(t session.Task) string { return t.ID }, func(t session.Task, _ ui.ListRow) { w.taskRow(t) }).
-			RowHeight(102).RowStyle(s.Of(s.Padding(0), s.Radius(0))).RowLabel(func(t session.Task) string { return t.Source.Name }).
-			MoveAnimation(ui.Animation{Duration: 180 * time.Millisecond}).SelectMany(w.selected).OnActivate(func(t session.Task) {
+		w.listState = ui.List(tasks, func(t taskListItem) string { return t.ID }, func(t taskListItem, _ ui.ListRow) { w.taskRow(t, p) }).
+			RowHeight(102).RowStyle(s.Of(s.Padding(0), s.Radius(0))).RowLabel(func(t taskListItem) string { return t.Name }).
+			MoveAnimation(ui.Animation{Duration: 180 * time.Millisecond}).SelectMany(w.selected).OnActivate(func(t taskListItem) {
 			w.selectOnly(t.ID)
 			w.inspector = true
 			w.refresh()
@@ -95,7 +94,9 @@ func (w *mainWindow) taskList(p palette, tasks *ui.Memo[[]session.Task]) {
 			glyph("plus", 13, p.muted)
 			ui.Text(locales.TransferDropHint()).Style(s.FontSize(10), s.TextColor(p.muted))
 		})
-	}, func() { ui.Dynamic(func() { w.observe(); w.emptyDownloads(p) }) })
+	}, func() {
+		ui.DynamicOn(func() bool { w.observe(); return len(w.snapshot.Tasks) > 0 }, func(bool) { w.emptyDownloads(p) })
+	})
 }
 
 func (w *mainWindow) emptyDownloads(p palette) {

@@ -3,7 +3,6 @@ package app
 import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/ntnyq/rivu/internal/session"
 	"github.com/ntnyq/rivu/locales"
 )
 
@@ -53,7 +52,7 @@ func (d *addWindow) renderAdd() {
 					item := &d.items[i]
 					ui.Column().Key(i).Style(s.Gap(12), s.Padding(12, 0), s.BorderColor(p.line), s.BorderWidth(1, 0, 0, 0)).Children(func() {
 						ui.Row().Style(s.Gap(10)).Children(func() {
-							fileSymbol(session.Task{Record: session.Record{Source: item.source}}, false)
+							fileSymbol(item.source.Name, false)
 							ui.Column().Style(s.Gap(6), s.Grow(1), s.MinWidth(0)).Children(func() {
 								ui.Text(item.source.Name).Style(s.FontSize(12), s.FontWeight(s.Bold), s.MaxLines(2))
 								ui.Text(locales.ImportFileCount(len(item.source.Files))).Style(s.FontSize(10), s.TextColor(p.muted))
@@ -97,7 +96,12 @@ func (d *addWindow) renderAdd() {
 					ui.Text(locales.ImportAvailableSpace(bytes(d.free))).Style(s.FontSize(10), s.TextColor(p.muted))
 				}
 				ui.Checkbox(draftSignal(&d.adoptExisting), locales.ImportAdoptExisting()).Style(s.FontSize(11)).Disabled(d.task.Running())
-				field(locales.TransferTags(), &d.tags)
+				d.tags.field(nil, func() []string {
+					if d.app == nil {
+						return nil
+					}
+					return tagOptions(d.app.snapshot.Tasks)
+				})
 				ui.Checkbox(draftSignal(&d.start), locales.ImportStartImmediately()).Style(s.FontSize(12)).Disabled(d.task.Running())
 				ui.Text(seedingSummary(d.settings.SeedRatio, d.settings.SeedLimitSeconds)).Style(s.FontSize(10), s.TextColor(p.muted))
 				if d.status != "" {

@@ -171,10 +171,18 @@ func checkLocalTrackerDiagnostics(t *testing.T, trackerURL, want string) {
 	prefs.PEX = false
 	engine := New(prefs)
 	defer engine.Close()
-	r := session.Record{ID: "tracker", Source: source, Metadata: path, Destination: t.TempDir()}
+	r := session.Record{ID: "tracker", SuperSeeding: true, Source: source, Metadata: path, Destination: t.TempDir()}
 	if err = engine.Attach(r); err != nil {
 		t.Fatal(err)
 	}
+	if !engine.handles[r.ID].torrent.SuperSeeding() {
+		t.Fatal("missing super-seeding on attach")
+	}
+	engine.SetSuperSeeding(r.ID, false)
+	if engine.handles[r.ID].torrent.SuperSeeding() {
+		t.Fatal("failed to disable super-seeding")
+	}
+	var firstAnnounce time.Time
 	if err = engine.Start(r.ID, source.Files); err != nil {
 		t.Fatal(err)
 	}
@@ -186,6 +194,16 @@ func checkLocalTrackerDiagnostics(t *testing.T, trackerURL, want string) {
 			if row.State == want {
 				if (want == "ok" && row.Next.IsZero()) || strings.Contains(fmt.Sprint(row), "secret") || strings.Contains(fmt.Sprint(row), "passkey") {
 					t.Fatal("invalid diagnostic", row)
+				}
+				if want == "ok" {
+					if firstAnnounce.IsZero() {
+						firstAnnounce = row.Next
+						engine.Reannounce(r.ID)
+						continue
+					}
+					if !row.Next.After(firstAnnounce) {
+						continue
+					}
 				}
 				if want == "failed" && row.Detail != "announce" {
 					t.Fatalf("wrong failure category: %+v", row)

@@ -34,10 +34,18 @@ func (w *mainWindow) statusBar(p palette) {
 			}
 			return p.muted
 		}))
-		ui.Dynamic(func() {
+		type status struct{ slow, connected bool }
+		ui.DynamicOn(func() status {
 			w.observe()
+			for i := range w.snapshot.Tasks {
+				if w.snapshot.Tasks[i].Peers > 0 {
+					return status{w.snapshot.SlowMode, true}
+				}
+			}
+			return status{w.snapshot.SlowMode, false}
+		}, func(state status) {
 			color := p.muted
-			if w.snapshot.SlowMode {
+			if state.slow {
 				color = p.blue
 			}
 			limit := ui.Row().Style(s.Gap(5)).Focusable().Label(locales.TransferSpeedLimit())
@@ -50,13 +58,9 @@ func (w *mainWindow) statusBar(p palette) {
 					w.app.slowMode()
 				}
 			})
-			peers := 0
-			for _, task := range w.snapshot.Tasks {
-				peers += task.Peers
-			}
 			network := locales.TrackerWaiting()
 			dot := p.muted
-			if peers > 0 {
+			if state.connected {
 				network = locales.TransferPeersConnected()
 				dot = p.green
 			}

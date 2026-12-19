@@ -19,8 +19,9 @@ func (w *mainWindow) ids() []string {
 }
 
 func (w *mainWindow) chosen() *session.Task {
-	for _, t := range w.snapshot.Tasks {
-		if w.selected.Has(t.ID) {
+	for i := range w.snapshot.Tasks {
+		if w.selected.Has(w.snapshot.Tasks[i].ID) {
+			t := w.snapshot.Tasks[i]
 			return &t
 		}
 	}

@@ -12,8 +12,8 @@ import (
 	"github.com/ntnyq/rivu/locales"
 )
 
-func fileKind(t session.Task) string {
-	name := strings.ToLower(t.Source.Name)
+func fileKind(name string) string {
+	name = strings.ToLower(name)
 	if strings.Contains(name, "movie") || strings.HasSuffix(name, ".mp4") || strings.HasSuffix(name, ".mkv") {
 		return "movie"
 	}
@@ -23,8 +23,8 @@ func fileKind(t session.Task) string {
 	return "file"
 }
 
-func fileSymbol(t session.Task, large bool) {
-	kind := fileKind(t)
+func fileSymbol(name string, large bool) {
+	kind := fileKind(name)
 	color := s.Palette.Accent
 	if kind == "movie" {
 		color = s.Hex("#9263b7")
@@ -39,48 +39,63 @@ func fileSymbol(t session.Task, large bool) {
 	ui.Row().Style(s.Width(width), s.Height(height), s.NoShrink(true), s.Radius(5), s.BorderWidth(1), s.BorderColor(color.Alpha(.17)), s.Background(color.Alpha(.06)), s.Justify(s.Center)).Children(func() { glyph(kind, 20, color) })
 }
 
-func (w *mainWindow) taskRow(t session.Task) {
-	p := designTheme()
+func (w *mainWindow) taskRow(t taskListItem, p palette) {
+	current := func() *session.Task {
+		w.observe()
+		if t.Index < len(w.snapshot.Tasks) && w.snapshot.Tasks[t.Index].ID == t.ID {
+			return &w.snapshot.Tasks[t.Index]
+		}
+		return &session.Task{}
+	}
+
 	row := ui.Row().Key(t.ID).Style(s.Padding(17, 17, 15, 17), s.Gap(12), s.Align(s.Start), s.Width(s.Fill), s.Height(102), s.NoShrink(true), s.BorderColor(p.line), s.BorderWidth(0, 0, 1, 0))
 	row.Children(func() {
-		ui.Box().Style(s.Margin(3, 0, 0, 0), s.NoShrink(true)).Children(func() { fileSymbol(t, false) })
+		ui.Box().Style(s.Margin(3, 0, 0, 0), s.NoShrink(true)).Children(func() { fileSymbol(t.Name, false) })
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(6)).Children(func() {
 			ui.Row().Style(s.Gap(10)).Children(func() {
-				ui.Text(t.Source.Name).Style(s.FontSize(12), s.FontWeight(600), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
-				ui.Text(taskPercent(t)).Style(s.FontSize(11), s.TextColor(p.muted))
+				ui.Text(t.Name).Style(s.FontSize(12), s.FontWeight(600), s.Grow(1), s.MinWidth(0), s.SingleLine(true)).HighlightText(searchHighlight(w.search))
+				ui.Text(func() string { return taskPercent(*current()) }).Style(s.FontSize(11), s.TextColor(p.muted))
 			})
 			ui.Row().Style(s.Gap(10)).Children(func() {
-				text := bytes(t.Done) + " / " + bytes(t.Size)
-				if t.Metadata == "" {
-					text = locales.TransferWaitingFileList()
-				}
-				ui.Text(text).Style(s.FontSize(10), s.TextColor(p.muted))
+				ui.Text(func() string {
+					task := current()
+					if task.Metadata == "" {
+						return locales.TransferWaitingFileList()
+					}
+					return bytes(task.Done) + " / " + bytes(task.Size)
+				}).Style(s.FontSize(10), s.TextColor(p.muted))
 				ui.Spacer()
 				color := p.muted
-				if t.Completed || t.Error != "" {
+				if t.Completed || t.Failed {
 					color = taskColor(t.Phase)
 				}
 				ui.Text(phaseLabel(t.Phase)).Style(s.FontSize(10), s.TextColor(color))
 			})
 			ui.Box().Style(s.Margin(4, 0, 1, 0)).Children(func() {
-				progressTrack(progress(t), taskColor(t.Phase), p.track, 3)
+				boundProgress(func() float64 { return progress(*current()) }, taskColor(t.Phase), p.track, 3)
 			})
 			ui.Row().Style(s.Gap(10)).Children(func() {
-				left, right := "↓ "+rate(t.DownRate)+"   ↑ "+rate(t.UpRate), eta(t)
-				color := p.blue
+				var left, right func() string
+				color := p.muted
 				switch t.Phase {
-				case "paused":
-					left, right, color = locales.TransferPaused(), locales.TransferWaitingResume(), p.muted
-				case "completed":
-					left, right, color = locales.TransferFilesReady(), locales.SeedingGoalReached(), p.muted
-				case "seeding":
-					left = "↑ " + rate(t.UpRate)
-					right = locales.SeedingRatioProgress(float64(t.Uploaded)/float64(max(1, t.TotalSize)), t.SeedRatio)
-					color = p.muted
-				case "error":
-					left, right, color = taskError(t), locales.TransferRetryHint(), p.muted
-				case "metadata":
-					left, right, color = locales.TransferFetchingMetadata(), "", p.muted
+				case session.PhasePaused:
+					left, right = locales.TransferPaused, locales.TransferWaitingResume
+				case session.PhaseCompleted:
+					left, right = locales.TransferFilesReady, locales.SeedingGoalReached
+				case session.PhaseSeeding:
+					left = func() string { return "↑ " + rate(current().UpRate) }
+					right = func() string {
+						task := current()
+						return locales.SeedingRatioProgress(float64(task.Uploaded)/float64(max(1, task.TotalSize)), task.SeedRatio)
+					}
+				case session.PhaseError:
+					left, right = func() string { return taskError(*current()) }, locales.TransferRetryHint
+				case session.PhaseMetadata:
+					left, right = locales.TransferFetchingMetadata, func() string { return "" }
+				default:
+					color = p.blue
+					left = func() string { task := current(); return "↓ " + rate(task.DownRate) + "   ↑ " + rate(task.UpRate) }
+					right = func() string { return eta(*current()) }
 				}
 				ui.Text(left).Style(s.FontSize(10), s.TextColor(color), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
 				ui.Text(right).Style(s.FontSize(10), s.TextColor(p.muted))
@@ -93,18 +108,18 @@ func (w *mainWindow) taskRow(t session.Task) {
 		if t.Phase == "completed" {
 			icon = "folder"
 		}
-		if t.Error != "" {
+		if t.Failed {
 			icon = "alert"
 		}
-		compactIconButton(icon, locales.TransferActions(t.Source.Name), 23, 15, p.muted).OnClick(func() {
+		compactIconButton(icon, locales.TransferActions(t.Name), 23, 15, p.muted).OnClick(func() {
 			if w.app == nil {
 				return
 			}
 			if t.Phase == "completed" {
-				w.reveal(t.Destination)
+				w.reveal(current().Destination)
 			} else {
 				kind := session.CommandResume
-				if t.Run && t.Error == "" {
+				if t.Run && !t.Failed {
 					kind = session.CommandPause
 				}
 				w.app.execute(session.Command{Kind: kind, IDs: []string{t.ID}})
@@ -120,10 +135,10 @@ func (w *mainWindow) taskRow(t session.Task) {
 			w.app.execute(session.Command{Kind: kind, IDs: []string{t.ID}})
 		})
 		m.Item(locales.FilesReveal(runtime.GOOS)).OnClick(func() {
-			w.reveal(t.Destination)
+			w.reveal(current().Destination)
 		})
 		m.Item(locales.TransferCopyMagnet()).OnClick(func() {
-			w.copy(magnet(t))
+			w.copy(magnet(*current()))
 		})
 		m.Item(locales.TransferVerify()).OnClick(func() {
 			w.app.execute(session.Command{Kind: session.CommandVerify, IDs: []string{t.ID}})

@@ -461,3 +461,62 @@ func TestSelectingAnotherFileClearsCompletion(t *testing.T) {
 		t.Fatalf("newly completed selection did not publish completion: %+v", task)
 	}
 }
+
+type trackerEngine struct {
+	fakeEngine
+	announced string
+	super     bool
+}
+
+func (e *trackerEngine) Reannounce(id string)                   { e.announced = id }
+func (e *trackerEngine) SetSuperSeeding(_ string, enabled bool) { e.super = enabled }
+
+func TestReannounceAndSuperSeeding(t *testing.T) {
+	m, dir := manager(t)
+	m.cancel()
+	<-m.done
+	e := &trackerEngine{fakeEngine: fakeEngine{running: map[string]bool{}}}
+	m.engine = e
+	id := addPayload(t, m, "payload")
+	rev := m.Snapshot().Revision
+	exec(t, m, CommandReannounce, id)
+	if e.announced != id || m.Snapshot().Revision != rev {
+		t.Fatal("reannounce must use the active handle without persisting")
+	}
+	cmd := Command{Kind: CommandSuperSeeding, IDs: []string{id}, SuperSeeding: true}
+	if err := m.Execute(t.Context(), cmd); err != nil {
+		t.Fatal(err)
+	}
+	if !e.super || !m.Snapshot().Tasks[0].SuperSeeding || !e.running[id] {
+		t.Fatal("live super-seeding update lost")
+	}
+	path := m.path
+	m.path = filepath.Join(path, "blocked")
+	cmd.SuperSeeding = false
+	if err := m.Execute(t.Context(), cmd); err == nil || !e.super || !m.Snapshot().Tasks[0].SuperSeeding {
+		t.Fatal("unsaved policy reached engine")
+	}
+	m.path = path
+	exec(t, m, CommandPause, id)
+	e.announced = ""
+	if err := m.Execute(t.Context(), Command{Kind: CommandReannounce, IDs: []string{id}}); err == nil || e.announced != "" {
+		t.Fatal("inactive task announced")
+	}
+	if err := m.Close(); err != nil {
+		t.Fatal(err)
+	}
+	restored, err := Open(dir, &fakeEngine{running: map[string]bool{}}, config.Default(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer restored.Close()
+	if task := restored.Snapshot().Tasks[0]; !task.SuperSeeding || task.Run {
+		t.Fatal("policy or pause not restored")
+	}
+	if err := restored.Execute(t.Context(), cmd); err != nil {
+		t.Fatal(err)
+	}
+	if task := restored.Snapshot().Tasks[0]; task.SuperSeeding || task.Run {
+		t.Fatal("changing policy resumed paused task")
+	}
+}

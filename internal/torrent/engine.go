@@ -156,9 +156,22 @@ func (e *Engine) Attach(r session.Record) error {
 		root.Close()
 		return problem.Message(problem.Engine, locales.Messages.TorrentAlreadyRunning, nil)
 	}
+	t.SetSuperSeeding(r.SuperSeeding)
 	e.handles[r.ID] = &handle{torrent: t, storage: st, raw: r.Source.Raw, metadata: metadata, diagnosticHash: diagnosticHash}
 	return nil
 }
+func (e *Engine) Reannounce(id string) {
+	if h := e.handles[id]; h != nil {
+		h.torrent.Reannounce()
+	}
+}
+
+func (e *Engine) SetSuperSeeding(id string, enabled bool) {
+	if h := e.handles[id]; h != nil {
+		h.torrent.SetSuperSeeding(enabled)
+	}
+}
+
 func (e *Engine) Start(id string, policy []session.File) error {
 	h := e.handles[id]
 	if h == nil {
