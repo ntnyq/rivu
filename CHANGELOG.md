@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.6 (2026-12-19)
+
+- feat: adopt MyGo native desktop improvements (a3e0222)
+- fix: isolate updater test proxy environment (4f974ed)
+- feat: upgrade to MyGo 1.0 beta and adapt desktop UI across platforms (4aa48c5)
+- feat: add super seeding, tracker reannounces and native folder watching (4ae6dea)
+
+[Full Changelog](https://github.com/ntnyq/rivu/compare/v0.0.5...v0.0.6)
+
 ## 0.0.5 (2026-11-22)
 
 - fix: harden torrent admission and desktop lifecycle (717842a)
