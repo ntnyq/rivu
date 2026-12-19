@@ -1,61 +1,65 @@
 package app
 
-import "github.com/egoist/mygo/ui"
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+)
 
-func glyph(c *ui.Context, name string, size float32, color ui.Color) {
-	ui.Icon(c, symbol(name)).Size(size, size).TextColor(color)
+// Each form edits its own draft. Keep the draft in sync while the control
+// is mounted so changing tabs or submitting reads the latest value.
+func draftSignal[T comparable](value *T) *ui.Signal[T] {
+	signal := ui.NewSignal(*value)
+	ui.Watch(signal.Get, func(v, _ T) { *value = v })
+	return signal
 }
-func iconButton(c *ui.Context, name, label string, enabled bool) bool {
-	e := ui.Row(c).Key(label).Size(29, 29).Radius(6).AlignItems(ui.Center).Justify(ui.Center).Label(label).Tooltip(label).Focusable().Disabled(!enabled)
-	if e.Hovered() {
-		e.Background(c.Theme().SurfaceHover)
-	}
-	e.Children(func() { glyph(c, name, 17, c.Theme().TextMuted) })
-	return e.Clicked() || e.Shortcut(0, ui.KeyEnter) || e.Shortcut(0, ui.KeySpace)
+
+func glyph(name string, size float32, color s.Color) {
+	ui.Icon(symbol(name)).Style(s.Width(size), s.Height(size), s.TextColor(color))
+}
+func iconButton(name, label string) ui.Element {
+	e := ui.ButtonBase().Key(label).Style(s.Width(29), s.Height(29), s.Radius(6), s.Align(s.Center), s.Justify(s.Center)).Label(label).Tooltip(label)
+	e.Style(s.Hover(s.Background(s.Palette.SurfaceHover)))
+	e.Children(func() { glyph(name, 17, s.Palette.TextMuted) })
+	return e
 }
 
 // actionButton keeps the native button behavior and theme for icon/text actions.
-func actionButton(c *ui.Context, name, label string, primary bool) ui.Element {
+func actionButton(name, label string, primary bool) ui.Element {
 	var button ui.Element
 	if primary {
-		button = ui.PrimaryButton(c, "")
+		button = ui.PrimaryButton("")
 	} else {
-		button = ui.Button(c, "")
+		button = ui.Button("")
 	}
 	return button.Label(label).Children(func() {
-		ui.Icon(c, symbol(name)).Size(14, 14).Shrink(0)
-		ui.Text(c, label).SingleLine()
+		ui.Icon(symbol(name)).Style(s.Width(14), s.Height(14), s.NoShrink(true))
+		ui.Text(label).Style(s.SingleLine(true))
 	})
 }
 
 // menuControl centers the disclosure icon independently of the text baseline.
-func menuControl(c *ui.Context, label, value string) ui.Element {
-	return ui.Button(c, "").Key(label).Label(label).Height(28).MinWidth(112).Padding(0, 10).Gap(10).Children(func() {
-		ui.Text(c, value).FontSize(11).SingleLine().Grow(1)
-		ui.Icon(c, symbol("chevron-down")).Size(12, 12).Shrink(0)
+func menuControl(label, value string) ui.Element {
+	return ui.Button("").Key(label).Label(label).Style(s.Height(28), s.MinWidth(112), s.Padding(0, 10), s.Gap(10)).Children(func() {
+		ui.Text(value).Style(s.FontSize(11), s.SingleLine(true), s.Grow(1))
+		ui.Icon(symbol("chevron-down")).Style(s.Width(12), s.Height(12), s.NoShrink(true))
 	})
 }
 
-func navigationButton(c *ui.Context, label string, selected bool, p palette) ui.Element {
-	button := ui.ButtonBase(c).Key(label).Label(label).Height(36).FillWidth().Padding(0, 10).Gap(9).Radius(6).Justify(ui.Start)
-	switch {
-	case selected:
-		button.Background(p.blue).TextColor(ui.Hex("#ffffff"))
-	case button.Pressed():
-		button.Background(p.soft)
-	case button.Hovered():
-		button.Background(p.track)
+func navigationButton(label string, selected bool, p palette) ui.Element {
+	button := ui.ButtonBase().Key(label).Label(label).Style(s.Height(36), s.Width(s.Fill), s.Padding(0, 10), s.Gap(9), s.Radius(6), s.Justify(s.Start))
+	if selected {
+		button.Style(s.Background(p.blue), s.TextColor(s.Hex("#ffffff")))
+	} else {
+		button.Style(s.Hover(s.Background(p.track)), s.Pressed(s.Background(p.soft)))
 	}
 	return button
 }
 
 // Compact controls use row and footer sizes, without inheriting
 // the larger toolbar hit box that shifts task text and progress tracks.
-func compactIconButton(c *ui.Context, name, label string, size, iconSize float32, color ui.Color) bool {
-	e := ui.Row(c).Key(label).Size(size, size).Shrink(0).Radius(5).Justify(ui.Center).Label(label).Tooltip(label).Focusable()
-	if e.Hovered() {
-		e.Background(c.Theme().SurfaceHover)
-	}
-	e.Children(func() { glyph(c, name, iconSize, color) })
-	return e.Clicked() || e.Shortcut(0, ui.KeyEnter) || e.Shortcut(0, ui.KeySpace)
+func compactIconButton(name, label string, size, iconSize float32, color s.Color) ui.Element {
+	e := ui.ButtonBase().Key(label).Style(s.Width(size), s.Height(size), s.NoShrink(true), s.Radius(5), s.Justify(s.Center)).Label(label).Tooltip(label)
+	e.Style(s.Hover(s.Background(s.Palette.SurfaceHover)))
+	e.Children(func() { glyph(name, iconSize, color) })
+	return e
 }

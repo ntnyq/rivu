@@ -83,16 +83,44 @@
       }
     }
   },
-  "filesReveal": "Show in File Manager",
+  "filesReveal": "{platform, select, darwin {Show in Finder} windows {Show in File Explorer} other {Show in File Manager}}",
+  "@filesReveal": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
   "filesRevealed": "Files revealed",
   "filesSaveLocation": "Save location",
   "filesSearch": "Search files",
   "filesSelectionRequired": "Select at least one file",
-  "filesShared": "Files are shared by other transfers and cannot be moved to Trash",
-  "filesShowInFinder": "Show in Finder",
+  "filesShared": "Files shared with other transfers cannot be moved to {trash}",
+  "@filesShared": {
+    "placeholders": {
+      "trash": {
+        "type": "String"
+      }
+    }
+  },
   "filesSymlinkFolder": "Choose a real folder, not a symbolic link",
   "filesTitle": "Files",
-  "filesTrashUnavailable": "System Trash is unavailable",
+  "filesTrashName": "{platform, select, darwin {Trash} windows {the Recycle Bin} other {Trash}}",
+  "@filesTrashName": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "filesTrashUnavailable": "Cannot move files to {trash}",
+  "@filesTrashUnavailable": {
+    "placeholders": {
+      "trash": {
+        "type": "String"
+      }
+    }
+  },
   "filesUnsafeDestination": "Destination exists or is unsafe. Choose another folder: {path}",
   "@filesUnsafeDestination": {
     "placeholders": {
@@ -103,7 +131,7 @@
   },
   "filterAll": "All Transfers",
   "importAdded": "Added",
-  "importAdoptExisting": "Adopt and verify existing files (never trash them)",
+  "importAdoptExisting": "Use and verify existing files (keep them on removal)",
   "importAllowWebSeeds": "Allow HTTP downloads from Web Seeds",
   "importWebSeedsHint": "Enable only for a trusted torrent. Its Web Seed servers can see your requests.",
   "importAvailableSpace": "{space} available · Checked again on submit",
@@ -175,6 +203,7 @@
   "menuUndo": "Undo",
   "menuView": "View",
   "menuWindow": "Window",
+  "menuMaximizeRestore": "Maximize or Restore",
   "menuZoom": "Zoom",
   "notificationAttention": "Download needs attention",
   "notificationComplete": "Download complete",
@@ -228,7 +257,7 @@
   "phaseVerifying": "Verifying",
   "phaseWaiting": "Waiting for Peers",
   "quitDontAsk": "Don't ask again when quitting",
-  "quitHint": "Downloads and seeding will stop and resume on next launch according to your settings. Close the main window to keep downloading in the background.",
+  "quitHint": "Downloads and seeding will stop. Transfers resume on next launch according to your settings.",
   "quitKeepDownloading": "Keep Downloading",
   "quitSaveAndQuit": "Save and Quit",
   "quitSaveFailed": "Could not save session; quit canceled: {error}",
@@ -247,8 +276,15 @@
   "recoveryPersistence": "Save failed. Fix permissions or disk space, then reload.",
   "recoveryRestoreDisabled": "Restore is off. Resume manually.",
   "relocationConfirm": "Confirm Location Change",
-  "relocationHint": "Files in the original folder stay in place. Existing data in the new folder is verified and never trashed. Missing or damaged data downloads when the task runs.",
-  "removalHint": "Downloaded files are kept by default. Only files owned by these transfers will be moved to Trash.",
+  "relocationHint": "Files stay in the original folder. Rivu verifies existing files in the new folder and keeps them on removal. Missing or damaged data downloads when the transfer runs.",
+  "removalHint": "Files are kept by default. Only files owned by these transfers can be moved to {trash}.",
+  "@removalHint": {
+    "placeholders": {
+      "trash": {
+        "type": "String"
+      }
+    }
+  },
   "removalTitle": "Remove {count, number, ::group-off} transfers?",
   "@removalTitle": {
     "placeholders": {
@@ -257,7 +293,14 @@
       }
     }
   },
-  "removalTrashFiles": "Also move downloaded files to Trash",
+  "removalTrashFiles": "Also move downloaded files to {trash}",
+  "@removalTrashFiles": {
+    "placeholders": {
+      "trash": {
+        "type": "String"
+      }
+    }
+  },
   "seedingDuration": "Seeding duration",
   "seedingDurationLimit": "Up to {hours, number, ::.0 group-off} hours",
   "@seedingDurationLimit": {
@@ -308,7 +351,14 @@
   "settingsAppearance": "Appearance",
   "settingsAutomation": "Automation",
   "settingsAutomationHint": "Automatic policies respect manual pauses. Seeding time counts only active seeding.",
-  "settingsBackgroundHint": "Downloads continue after you close the main window.\nChoose “Quit Rivu” from the Rivu menu to exit.",
+  "settingsBackgroundHint": "{platform, select, darwin {Downloads continue after you close the main window.\nChoose “Quit Rivu” from the Rivu menu to exit.} other {With the system tray available, transfers continue after you close the last window.\nChoose File → Quit Rivu to exit.}}",
+  "@settingsBackgroundHint": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
   "settingsBandwidthHint": "Normal limits of 0 mean unlimited; temporary limits must be positive.",
   "settingsBandwidthUnit": "Unit",
   "settingsConcurrency": "Concurrent downloads",
@@ -332,9 +382,16 @@
   "settingsLanguageLabel": "Interface Language",
   "settingsListenPort": "Listening port (0 for automatic)",
   "settingsLoginBackground": "Start in the background only",
-  "settingsLoginBackgroundHint": "Continue downloads at login without opening a window",
+  "settingsLoginBackgroundHint": "{platform, select, darwin {Continue downloads at login without opening a window} other {Requires the system tray. Otherwise the main window opens at sign-in.}}",
+  "@settingsLoginBackgroundHint": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
   "settingsLoginEnable": "Open Rivu at login",
-  "settingsLoginRegistrationFailed": "Login item registration failed: {error}",
+  "settingsLoginRegistrationFailed": "Could not change startup at sign-in: {error}",
   "@settingsLoginRegistrationFailed": {
     "placeholders": {
       "error": {
@@ -342,24 +399,31 @@
       }
     }
   },
-  "settingsLoginStatus": "Enabled in system: {enabled}",
+  "settingsLoginStatus": "Start at sign-in: {enabled, select, true {On} other {Off}}",
   "@settingsLoginStatus": {
     "placeholders": {
       "enabled": {
-        "type": "Object"
+        "type": "String"
       }
     }
   },
-  "settingsLoginStatusDetails": "Enabled in system: {enabled} (see System Settings for authorization details)",
-  "@settingsLoginStatusDetails": {
+  "settingsStartupHint": "{platform, select, darwin {Review login items in System Settings.} windows {Check startup apps in Task Manager.} other {Check autostart in your desktop settings.}}",
+  "@settingsStartupHint": {
     "placeholders": {
-      "enabled": {
-        "type": "Object"
+      "platform": {
+        "type": "String"
       }
     }
   },
   "settingsNotifications": "Notifications",
-  "settingsNotificationsHint": "Manage Rivu in System Settings → Notifications. Delivery depends on permission and Focus settings.",
+  "settingsNotificationsHint": "{platform, select, darwin {Manage Rivu in System Settings → Notifications. Delivery depends on permission and Focus settings.} windows {Manage Rivu notifications in Settings → System → Notifications.} other {Check notification permissions and Do Not Disturb in your desktop settings.}}",
+  "@settingsNotificationsHint": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
   "settingsNotifyComplete": "Notify when downloads finish",
   "settingsNotifyCompleteHint": "A gentle reminder when a download is ready",
   "settingsNotifyError": "Notify when transfers need attention",
@@ -393,8 +457,22 @@
   "settingsThemeDark": "Dark",
   "settingsThemeLight": "Light",
   "settingsTitle": "Rivu Settings",
-  "settingsTray": "Show Rivu in the menu bar",
-  "settingsTrayHint": "Check download progress anytime",
+  "settingsTray": "{platform, select, darwin {Show Rivu in the menu bar} other {Show Rivu in the system tray}}",
+  "@settingsTray": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTrayHint": "{platform, select, linux {Use the tray menu to manage transfers on supported desktops.} other {Check download progress anytime}}",
+  "@settingsTrayHint": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
   "settingsUpdates": "Updates & About",
   "settingsUploadLimit": "Upload limit",
   "settingsWatchFolder": "Watch folder",
@@ -485,7 +563,7 @@
   "transferDownload": "Download",
   "transferDownloadSpeed": "↓ Download speed",
   "transferDropHint": "Drop torrent files here, or paste a magnet link",
-  "transferEmptyHint": "Drop a torrent file or paste a magnet link. Rivu keeps downloading in the background.",
+  "transferEmptyHint": "Drop a torrent file here or choose Add Download to paste a magnet link.",
   "transferEtaHours": "About {hours, number, ::group-off} hr {minutes, number, ::group-off} min",
   "@transferEtaHours": {
     "placeholders": {

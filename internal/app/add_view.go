@@ -1,71 +1,77 @@
 package app
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/ntnyq/rivu/internal/session"
 	"github.com/ntnyq/rivu/locales"
 )
 
-func (d *addWindow) view(c *ui.Context) {
-	p := designTheme(c)
-	c.Root().Background(p.alt)
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(25, 26, 20, 26).Gap(13).BorderWidth(0, 0, 1, 0).BorderColor(p.line).Children(func() {
-			ui.Row(c).Size(43, 43).Radius(11).Background(p.soft).Justify(ui.Center).Children(func() { glyph(c, "download", 24, p.blue) })
-			ui.Column(c).Gap(5).Children(func() {
-				ui.Text(c, locales.TransferAdd()).FontSize(17).Bold()
-				ui.Text(c, locales.ImportSubtitle()).FontSize(11).TextColor(p.muted)
+func (d *addWindow) view() { themedView(func() { d.observe(); d.renderAdd() }) }
+func (d *addWindow) renderAdd() {
+	input := draftSignal(&d.input)
+	c := ui.Current()
+	p := designTheme()
+	c.Root().Style(s.Background(p.alt))
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+		ui.Row().Style(s.Padding(25, 26, 20, 26), s.Gap(13), s.BorderColor(p.line), s.BorderWidth(0, 0, 1, 0)).Children(func() {
+			ui.Row().Style(s.Width(43), s.Height(43), s.Radius(11), s.Background(p.soft), s.Justify(s.Center)).Children(func() { glyph("download", 24, p.blue) })
+			ui.Column().Style(s.Gap(5)).Children(func() {
+				ui.Text(locales.TransferAdd()).Style(s.FontSize(17), s.FontWeight(s.Bold))
+				ui.Text(locales.ImportSubtitle()).Style(s.FontSize(11), s.TextColor(p.muted))
 			})
-			ui.Spacer(c)
-			if iconButton(c, "x", locales.ImportClose(), true) {
+			ui.Spacer()
+			iconButton("x", locales.ImportClose()).OnClick(func() {
 				d.win.Close()
-			}
+			})
 		})
-		ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
-			ui.Column(c).Padding(23, 26).Gap(12).Children(func() {
-				ui.Text(c, locales.ImportSources()).FontSize(12).Bold()
-				ui.TextArea(c, &d.input).Label(locales.ImportSourcesLabel()).Placeholder(locales.ImportSourcesPlaceholder()).Height(62).FontSize(12).Disabled(d.task.Running())
-				ui.Text(c, locales.ImportLocalFilesHint()).FontSize(10).TextColor(p.muted)
-				ui.Row(c).Gap(8).Children(func() {
-					if actionButton(c, "folder", locales.ImportChooseFilesMenu(), false).FontSize(11).Disabled(d.task.Running()).Clicked() {
+		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
+			ui.Column().Style(s.Padding(23, 26), s.Gap(12)).Children(func() {
+				ui.Text(locales.ImportSources()).Style(s.FontSize(12), s.FontWeight(s.Bold))
+				ui.TextArea(input).Placeholder(locales.ImportSourcesPlaceholder()).Label(locales.ImportSourcesLabel()).Style(s.Height(62), s.FontSize(12)).Disabled(d.task.Running())
+				ui.Text(locales.ImportLocalFilesHint()).Style(s.FontSize(10), s.TextColor(p.muted))
+				ui.Row().Style(s.Gap(8)).Children(func() {
+					actionButton("folder", locales.ImportChooseFilesMenu(), false).Style(s.FontSize(11)).Disabled(d.task.Running()).OnClick(func() {
 						d.pickTorrents()
-					}
-					if actionButton(c, "clipboard", locales.ImportPaste(), false).FontSize(11).Disabled(d.task.Running()).Clicked() {
+					})
+					actionButton("clipboard", locales.ImportPaste(), false).Style(s.FontSize(11)).Disabled(d.task.Running()).OnClick(func() {
 						d.paste()
-					}
-					ui.Spacer(c)
-					if actionButton(c, "search", locales.ImportReview(), false).FontSize(11).TextColor(p.blue).Disabled(d.task.Running()).Clicked() {
+					})
+					ui.Spacer()
+					actionButton("search", locales.ImportReview(), false).Style(s.FontSize(11), s.TextColor(p.blue)).Disabled(d.task.Running()).OnClick(func() {
 						d.prepare()
-					}
+					})
 				})
-				if d.task.Running() && ui.Button(c, locales.ImportCancelPreview()).Clicked() {
-					d.task.Cancel()
-					d.job = ""
-					d.report(locales.CommonCanceled(), nil)
+				if d.task.Running() {
+					ui.Button(locales.ImportCancelPreview()).OnClick(func() {
+						d.task.Cancel()
+						d.job = ""
+						d.report(locales.CommonCanceled(), nil)
+					})
 				}
 				for i := range d.items {
 					item := &d.items[i]
-					ui.Column(c).Key(i).Gap(12).Padding(12, 0).BorderWidth(1, 0, 0, 0).BorderColor(p.line).Children(func() {
-						ui.Row(c).Gap(10).Children(func() {
-							fileSymbol(c, session.Task{Record: session.Record{Source: item.source}}, false)
-							ui.Column(c).Gap(6).Grow(1).MinWidth(0).Children(func() {
-								ui.Text(c, item.source.Name).FontSize(12).Bold().MaxLines(2)
-								ui.Text(c, locales.ImportFileCount(len(item.source.Files))).FontSize(10).TextColor(p.muted)
+					ui.Column().Key(i).Style(s.Gap(12), s.Padding(12, 0), s.BorderColor(p.line), s.BorderWidth(1, 0, 0, 0)).Children(func() {
+						ui.Row().Style(s.Gap(10)).Children(func() {
+							fileSymbol(session.Task{Record: session.Record{Source: item.source}}, false)
+							ui.Column().Style(s.Gap(6), s.Grow(1), s.MinWidth(0)).Children(func() {
+								ui.Text(item.source.Name).Style(s.FontSize(12), s.FontWeight(s.Bold), s.MaxLines(2))
+								ui.Text(locales.ImportFileCount(len(item.source.Files))).Style(s.FontSize(10), s.TextColor(p.muted))
 							})
 						})
 						if item.error != "" {
-							ui.Text(c, problemText(item.issue, item.error)).TextColor(c.Theme().Danger).FontSize(11)
+							ui.Text(problemText(item.issue, item.error)).Style(s.TextColor(s.Palette.Danger), s.FontSize(11))
 							return
 						}
 						if item.submitted {
-							ui.Text(c, locales.ImportAdded()).FontSize(11).TextColor(p.green)
+							ui.Text(locales.ImportAdded()).Style(s.FontSize(11), s.TextColor(p.green))
 							return
 						}
 						if len(item.source.Files) == 0 {
-							ui.Text(c, locales.ImportMetadataHint()).FontSize(11).TextColor(p.muted)
+							ui.Text(locales.ImportMetadataHint()).Style(s.FontSize(11), s.TextColor(p.muted))
 						} else {
-							ui.Column(c).Padding(4, 11).Background(p.surface).Border(1, p.line).Radius(7).Children(func() {
-								fileTree(c, item.source.Files, &item.tree, !d.task.Running(), func(indices []int, priority int) {
+							ui.Column().Style(s.Padding(4, 11), s.Background(p.surface), s.BorderWidth(1), s.BorderColor(p.line), s.Radius(7)).Children(func() {
+								fileTree(item.source.Files, &item.tree, !d.task.Running(), func(indices []int, priority int) {
 									for _, index := range indices {
 										item.source.Files[index].Priority = priority
 									}
@@ -73,33 +79,33 @@ func (d *addWindow) view(c *ui.Context) {
 							})
 						}
 						if item.source.HasWebSeeds {
-							ui.Checkbox(c, &item.allowWebSeeds, locales.ImportAllowWebSeeds()).FontSize(11).Disabled(d.task.Running())
-							ui.Text(c, locales.ImportWebSeedsHint()).FontSize(10).TextColor(p.muted)
+							ui.Checkbox(draftSignal(&item.allowWebSeeds), locales.ImportAllowWebSeeds()).Style(s.FontSize(11)).Disabled(d.task.Running())
+							ui.Text(locales.ImportWebSeedsHint()).Style(s.FontSize(10), s.TextColor(p.muted))
 						}
 					})
 				}
-				ui.Text(c, locales.ImportSaveTo()).FontSize(12).Bold().Padding(11, 0, 0, 0)
-				ui.Row(c).Gap(10).Children(func() {
-					ui.TextInput(c, &d.destination).Label(locales.FilesSaveLocation()).FontSize(12).Grow(1)
-					if actionButton(c, "folder", locales.CommonChoose(), false).FontSize(11).Disabled(d.task.Running()).Clicked() {
+				ui.Text(locales.ImportSaveTo()).Style(s.FontSize(12), s.FontWeight(s.Bold), s.Padding(11, 0, 0, 0))
+				ui.Row().Style(s.Gap(10)).Children(func() {
+					ui.TextInput(draftSignal(&d.destination)).Label(locales.FilesSaveLocation()).Style(s.FontSize(12), s.Grow(1))
+					actionButton("folder", locales.CommonChoose(), false).Style(s.FontSize(11)).Disabled(d.task.Running()).OnClick(func() {
 						d.pickFolder()
-					}
+					})
 				})
 				if d.spaceError != "" {
-					ui.Text(c, d.spaceError).FontSize(10).TextColor(c.Theme().Danger)
+					ui.Text(d.spaceError).Style(s.FontSize(10), s.TextColor(s.Palette.Danger))
 				} else if d.free > 0 {
-					ui.Text(c, locales.ImportAvailableSpace(bytes(d.free))).FontSize(10).TextColor(p.muted)
+					ui.Text(locales.ImportAvailableSpace(bytes(d.free))).Style(s.FontSize(10), s.TextColor(p.muted))
 				}
-				ui.Checkbox(c, &d.adoptExisting, locales.ImportAdoptExisting()).FontSize(11).Disabled(d.task.Running())
-				field(c, locales.TransferTags(), &d.tags)
-				ui.Checkbox(c, &d.start, locales.ImportStartImmediately()).FontSize(12).Disabled(d.task.Running())
-				ui.Text(c, seedingSummary(d.settings.SeedRatio, d.settings.SeedLimitSeconds)).FontSize(10).TextColor(p.muted)
+				ui.Checkbox(draftSignal(&d.adoptExisting), locales.ImportAdoptExisting()).Style(s.FontSize(11)).Disabled(d.task.Running())
+				field(locales.TransferTags(), &d.tags)
+				ui.Checkbox(draftSignal(&d.start), locales.ImportStartImmediately()).Style(s.FontSize(12)).Disabled(d.task.Running())
+				ui.Text(seedingSummary(d.settings.SeedRatio, d.settings.SeedLimitSeconds)).Style(s.FontSize(10), s.TextColor(p.muted))
 				if d.status != "" {
 					color := p.muted
 					if d.failed {
-						color = c.Theme().Danger
+						color = s.Palette.Danger
 					}
-					ui.Text(c, d.status).FontSize(11).TextColor(color).MaxLines(3)
+					ui.Text(d.status).Style(s.FontSize(11), s.TextColor(color), s.MaxLines(3))
 				}
 			})
 		})
@@ -109,14 +115,14 @@ func (d *addWindow) view(c *ui.Context) {
 				valid = true
 			}
 		}
-		ui.Row(c).Padding(15, 25).Gap(9).BorderWidth(1, 0, 0, 0).BorderColor(p.line).Children(func() {
-			ui.Spacer(c)
-			if actionButton(c, "x", locales.CommonCancel(), false).FontSize(12).Clicked() {
+		ui.Row().Style(s.Padding(15, 25), s.Gap(9), s.BorderColor(p.line), s.BorderWidth(1, 0, 0, 0)).Children(func() {
+			ui.Spacer()
+			actionButton("x", locales.CommonCancel(), false).Style(s.FontSize(12)).OnClick(func() {
 				d.win.Close()
-			}
-			if actionButton(c, "plus", locales.TransferAdd(), true).FontSize(12).Disabled(!valid || d.task.Running() || d.input != d.preparedInput).Clicked() {
+			})
+			actionButton("plus", locales.TransferAdd(), true).Style(s.FontSize(12)).Disabled(func() bool { return !valid || d.task.Running() || input.Get() != d.preparedInput }).OnClick(func() {
 				d.submit()
-			}
+			})
 		})
 	})
 }

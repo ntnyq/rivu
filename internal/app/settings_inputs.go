@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/ntnyq/rivu/locales"
 )
@@ -35,57 +36,59 @@ func clockMinute(value string) (int, error) {
 	return t.Hour()*60 + t.Minute(), err
 }
 
-func bandwidthField(c *ui.Context, label string, value *bandwidthInput, line bool) {
-	row := ui.Row(c).Padding(12, 0).Gap(8)
+func (w *settingsWindow) bandwidthField(label string, value *bandwidthInput, line bool) {
+	row := ui.Row().Style(s.Padding(12, 0), s.Gap(8))
 	if line {
-		row.BorderWidth(1, 0, 0, 0).BorderColor(c.Theme().Border)
+		row.Style(s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border))
 	}
 	row.Children(func() {
-		ui.Text(c, label).FontSize(11).Grow(1)
-		ui.TextInput(c, &value.value).Label(label).Width(80).FontSize(11)
+		ui.Text(label).Style(s.FontSize(11), s.Grow(1))
+		ui.TextInput(draftSignal(&value.value)).Label(label).Style(s.Width(80), s.FontSize(11))
 		unit := "KB/s"
 		if value.unit == 1000000 {
 			unit = "MB/s"
 		}
-		menuControl(c, label+" "+locales.SettingsBandwidthUnit(), unit).Width(75).Menu(func(m *ui.Menu) {
+		menuControl(label+" "+locales.SettingsBandwidthUnit(), unit).Style(s.Width(75)).Menu(func(m *ui.Menu) {
 			for _, choice := range []struct {
 				label string
 				scale int64
 			}{{"KB/s", 1000}, {"MB/s", 1000000}} {
-				if m.Item(choice.label).Checked(value.unit == choice.scale).Chosen() {
+				m.Item(choice.label).Checked(value.unit == choice.scale).OnClick(func() {
 					if bytes, err := value.bytes(); err == nil {
 						value.value = strconv.FormatFloat(float64(bytes)/float64(choice.scale), 'f', -1, 64)
 					}
 					value.unit = choice.scale
-				}
+					w.refresh()
+				})
 			}
 		})
 	})
 }
-func seedingControl(c *ui.Context, mode *int) {
+func (w *settingsWindow) seedingControl(mode *int) {
 	labels := []string{locales.SeedingStopOnCompletion(), locales.SeedingUntilRatio(), locales.SeedingForever()}
-	ui.Row(c).Padding(12, 0).Children(func() {
-		ui.Text(c, locales.SettingsSeedingPolicy()).FontSize(12)
-		ui.Spacer(c)
-		menuControl(c, locales.SettingsSeedingPolicy(), labels[*mode]).Width(145).Menu(func(m *ui.Menu) {
+	ui.Row().Style(s.Padding(12, 0)).Children(func() {
+		ui.Text(locales.SettingsSeedingPolicy()).Style(s.FontSize(12))
+		ui.Spacer()
+		menuControl(locales.SettingsSeedingPolicy(), labels[*mode]).Style(s.Width(145)).Menu(func(m *ui.Menu) {
 			for i, label := range labels {
-				if m.Item(label).Checked(*mode == i).Chosen() {
+				m.Item(label).Checked(*mode == i).OnClick(func() {
 					*mode = i
-				}
+					w.refresh()
+				})
 			}
 		})
 	})
 }
-func (w *settingsWindow) automationView(c *ui.Context) {
-	settingGroup(c, func() {
-		switchRow(c, locales.SettingsSchedule(), locales.SettingsScheduleHint(), &w.settings.ScheduleEnabled, false, true)
-		settingField(c, locales.SettingsScheduleStart(), &w.scheduleStart, true)
-		settingField(c, locales.SettingsScheduleEnd(), &w.scheduleEnd, true)
+func (w *settingsWindow) automationView() {
+	settingGroup(func() {
+		w.switchRow(locales.SettingsSchedule(), locales.SettingsScheduleHint(), &w.settings.ScheduleEnabled, false, true)
+		settingField(locales.SettingsScheduleStart(), &w.scheduleStart, true)
+		settingField(locales.SettingsScheduleEnd(), &w.scheduleEnd, true)
 	})
-	settingGroup(c, func() {
-		switchRow(c, locales.SettingsWatchFolder(), locales.SettingsWatchFolderHint(), &w.settings.WatchEnabled, false, true)
-		settingField(c, locales.SettingsWatchFolderPath(), &w.settings.WatchFolder, true)
-		settingField(c, locales.SettingsWatchTag(), &w.settings.WatchTag, true)
+	settingGroup(func() {
+		w.switchRow(locales.SettingsWatchFolder(), locales.SettingsWatchFolderHint(), &w.settings.WatchEnabled, false, true)
+		settingField(locales.SettingsWatchFolderPath(), &w.settings.WatchFolder, true)
+		settingField(locales.SettingsWatchTag(), &w.settings.WatchTag, true)
 	})
-	ui.Text(c, locales.SettingsAutomationHint()).FontSize(11)
+	ui.Text(locales.SettingsAutomationHint()).Style(s.FontSize(11))
 }

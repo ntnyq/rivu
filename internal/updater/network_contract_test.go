@@ -42,7 +42,7 @@ func TestMyGoUpdateNetwork(t *testing.T) {
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build updater harness: %v\n%s", err, output)
 	}
-	manifest := `{"version":"999.0.0","url":"https://example.test/update.tar.gz","size":1,"signature":"test"}`
+	manifest := `{"version":"999.0.0","url":"https://example.test/update.tar.gz","size":1,"signature":"test","signature2":"test"}`
 	for _, test := range []struct {
 		name      string
 		first     func(http.ResponseWriter, *http.Request)
@@ -206,7 +206,7 @@ func TestMyGoUpdateNetwork(t *testing.T) {
 	})
 	t.Run("up-to-date check leaves no installer", func(t *testing.T) {
 		respond.Store(func(w http.ResponseWriter, _ *http.Request) {
-			fmt.Fprint(w, `{"version":"1.0.0","url":"https://example.test/update.tar.gz","size":1,"signature":"test"}`)
+			fmt.Fprint(w, `{"version":"1.0.0","url":"https://example.test/update.tar.gz","size":1,"signature":"test","signature2":"test"}`)
 		})
 		ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 		defer cancel()

@@ -5,14 +5,13 @@ import (
 )
 
 func (w *mainWindow) selectOnly(id string) {
-	w.selected = map[string]bool{id: true}
-	w.anchor = id
+	w.selected.Replace(id)
 }
 
 func (w *mainWindow) ids() []string {
 	var ids []string
 	for _, t := range w.snapshot.Tasks {
-		if w.selected[t.ID] {
+		if w.selected.Has(t.ID) {
 			ids = append(ids, t.ID)
 		}
 	}
@@ -21,7 +20,7 @@ func (w *mainWindow) ids() []string {
 
 func (w *mainWindow) chosen() *session.Task {
 	for _, t := range w.snapshot.Tasks {
-		if w.selected[t.ID] {
+		if w.selected.Has(t.ID) {
 			return &t
 		}
 	}
@@ -35,7 +34,7 @@ func (w *mainWindow) toggleSelected() {
 	}
 	kind := session.CommandResume
 	for _, t := range w.snapshot.Tasks {
-		if w.selected[t.ID] && t.Run {
+		if w.selected.Has(t.ID) && t.Run {
 			kind = session.CommandPause
 		}
 	}
@@ -44,6 +43,5 @@ func (w *mainWindow) toggleSelected() {
 
 func (w *mainWindow) remove() {
 	w.removeIDs = w.ids()
-	w.trashFiles = false
-	w.removeOpen = len(w.removeIDs) > 0
+	w.removeOpen.Set(len(w.removeIDs) > 0)
 }

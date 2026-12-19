@@ -22,6 +22,6 @@ Closing the window keeps transfers running while Rivu remains open. Quitting sav
 
 ## Current availability
 
-Rivu is in active development for **macOS 12 or later, Windows 10 / 11, and Linux**. See [Get started](getting-started.md) for GitHub downloads, installation, opening Rivu when macOS blocks it, and source builds. Current macOS downloads do not have Apple Developer ID signing or Apple notarization, and new release builds support signed updates from GitHub Releases. The app supports English, Simplified Chinese, Traditional Chinese, Japanese, and Korean. This documentation is available in English and Simplified Chinese.
+Rivu is in active development for **macOS 13 or later, Windows 10 / 11, and Linux**. See [Get started](getting-started.md) for GitHub downloads, installation, opening Rivu when macOS blocks it, and source builds. Current macOS downloads do not have Apple Developer ID signing or Apple notarization, and new release builds support signed updates from GitHub Releases. The app supports English, Simplified Chinese, Traditional Chinese, Japanese, and Korean. This documentation is available in English and Simplified Chinese.
 
 For source code, tests, and packaging, see the [developer documentation](../development/index.md).

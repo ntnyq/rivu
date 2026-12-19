@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/ntnyq/rivu/internal/updater"
 	"github.com/ntnyq/rivu/locales"
@@ -63,13 +64,14 @@ func (a *application) openUpdateWindow() {
 	}()
 }
 
-func (w *updateWindow) view(c *ui.Context) {
-	w.render(c, w.app.updater.Snapshot())
+func (w *updateWindow) view() {
+	themedView(func() { w.observe(); w.render(w.app.updater.Snapshot()) })
 }
 
-func (w *updateWindow) render(c *ui.Context, s updater.Snapshot) {
-	p := designTheme(c)
-	c.Root().Background(p.surface)
+func (w *updateWindow) render(s updater.Snapshot) {
+	c := ui.Current()
+	p := designTheme()
+	c.Root().Style(style.Background(p.surface))
 	busy := w.task.Running() || s.State == "installing"
 	title := locales.UpdatesVersionAvailable(s.Version)
 	if busy {
@@ -81,44 +83,47 @@ func (w *updateWindow) render(c *ui.Context, s updater.Snapshot) {
 	} else if !hasUpdateDetails(s.State) {
 		title = locales.UpdatesNothingToInstall()
 	}
-	ui.Column(c).Fill().Padding(20, 22).Gap(13).Children(func() {
-		ui.Row(c).Gap(12).Children(func() {
-			ui.Image(c, appMark).Size(35, 35)
-			ui.Text(c, title).FontSize(16).Bold().Grow(1).MinWidth(0)
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(20, 22), style.Gap(13)).Children(func() {
+		ui.Row().Style(style.Gap(12)).Children(func() {
+			ui.Image(appMark).Style(style.Width(35), style.Height(35))
+			ui.Text(title).Style(style.FontSize(16), style.FontWeight(style.Bold), style.Grow(1), style.MinWidth(0))
 		})
 		if busy && s.Total > 0 {
-			progressTrack(c, float64(s.Downloaded)/float64(s.Total), p.blue, p.track, 6)
-			ui.Text(c, bytes(s.Downloaded)+" / "+bytes(s.Total)).FontSize(11).TextColor(p.muted)
+			progressTrack(float64(s.Downloaded)/float64(s.Total), p.blue, p.track, 6)
+			ui.Text(bytes(s.Downloaded)+" / "+bytes(s.Total)).Style(style.FontSize(11), style.TextColor(p.muted))
 		}
 		if !busy && s.State != "restartRequired" && (s.Error != "" || w.failed || s.Notes != "") {
-			ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
+			ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
 				if s.Error != "" {
-					ui.Text(c, s.Error).FontSize(11).TextColor(c.Theme().Danger)
+					ui.Text(s.Error).Style(style.FontSize(11), style.TextColor(style.Palette.Danger))
 				} else if w.failed {
-					ui.Text(c, w.status).FontSize(11).TextColor(c.Theme().Danger)
+					ui.Text(w.status).Style(style.FontSize(11), style.TextColor(style.Palette.Danger))
 				} else {
-					ui.Text(c, s.Notes).FontSize(11).TextColor(p.muted)
+					ui.Text(s.Notes).Style(style.FontSize(11), style.TextColor(p.muted))
 				}
 			})
 		} else {
-			ui.Spacer(c)
+			ui.Spacer()
 		}
-		ui.Row(c).Gap(8).Justify(ui.End).Children(func() {
+		ui.Row().Style(style.Gap(8), style.Justify(style.End)).Children(func() {
 			label := locales.CommonClose()
 			if w.task.Running() {
 				label = locales.CommonCancel()
 			}
-			if actionButton(c, "x", label, false).FontSize(11).Clicked() {
+			actionButton("x", label, false).Style(style.FontSize(11)).OnClick(func() {
 				w.win.Close()
+			})
+			if !busy && (s.State == "available" || s.State == "installFailed") {
+				actionButton("download", locales.UpdatesDownloadAndInstall(), true).Style(style.FontSize(11)).OnClick(func() {
+					w.run(locales.UpdatesInstall(), func(ctx context.Context) (string, error) {
+						return locales.UpdatesInstalled(), w.app.updater.Install(ctx, false)
+					}, nil)
+				})
 			}
-			if !busy && (s.State == "available" || s.State == "installFailed") &&
-				actionButton(c, "download", locales.UpdatesDownloadAndInstall(), true).FontSize(11).Clicked() {
-				w.run(locales.UpdatesInstall(), func(ctx context.Context) (string, error) {
-					return locales.UpdatesInstalled(), w.app.updater.Install(ctx, false)
-				}, nil)
-			}
-			if s.State == "restartRequired" && actionButton(c, "refresh", locales.UpdatesSaveAndRestart(), true).FontSize(11).Clicked() {
-				w.app.requestQuit(true)
+			if s.State == "restartRequired" {
+				actionButton("refresh", locales.UpdatesSaveAndRestart(), true).Style(style.FontSize(11)).OnClick(func() {
+					w.app.requestQuit(true)
+				})
 			}
 		})
 	})

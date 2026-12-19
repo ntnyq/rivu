@@ -3,16 +3,35 @@ package app
 import (
 	"context"
 	"errors"
+	"runtime"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
 	"github.com/ntnyq/rivu/internal/desktop"
 	"github.com/ntnyq/rivu/internal/problem"
 	"github.com/ntnyq/rivu/internal/windowtask"
 	"github.com/ntnyq/rivu/locales"
 )
 
-// windowBase owns only native lifetime, status, and cancellable work.
+// A revision notifies view bindings after a window job or snapshot update.
+// The UI thread owns both the revision and the fields it describes.
+type revision struct{ value *ui.Signal[uint64] }
+
+func (r *revision) observe() {
+	if r.value == nil {
+		r.value = ui.NewSignal(uint64(0))
+	}
+	r.value.Get()
+}
+func (r *revision) refresh() {
+	if r.value != nil {
+		r.value.Set(r.value.Peek() + 1)
+	}
+}
+
+// windowBase owns native lifetime, status, and cancellable work.
 type windowBase struct {
+	revision
 	app            *application
 	win            *mygo.Window
 	desktop        desktop.Service
@@ -33,17 +52,20 @@ func (w *windowBase) dispatch(fn func()) {
 	if w.win == nil {
 		if !w.closed {
 			fn()
+			w.refresh()
 		}
 		return
 	}
 	w.win.Update(func() {
 		if !w.closed {
 			fn()
+			w.refresh()
 		}
 	})
 }
 
 func (w *windowBase) report(message string, err error) {
+	defer w.refresh()
 	w.failed = err != nil
 	w.status = message
 	if err != nil {
@@ -62,7 +84,6 @@ func (w *windowBase) run(label string, work func(context.Context) (string, error
 		return
 	}
 	w.job = label
-	w.report(label+"…", nil)
 	w.task.Start(w.dispatch, func(ctx context.Context, _ func(float64)) (string, error) { return work(ctx) }, func(float64) {}, func(message string, err error) {
 		w.job = ""
 		if errors.Is(err, desktop.ErrCanceled) || errors.Is(err, context.Canceled) {
@@ -78,6 +99,7 @@ func (w *windowBase) run(label string, work func(context.Context) (string, error
 		}
 		w.report(message, nil)
 	})
+	w.report(label+"…", nil)
 }
 
 // runCommitted tracks status for admitted application work. Closing this
@@ -114,7 +136,7 @@ func (w *windowBase) runCommitted(label string, work func() (string, error), app
 }
 
 func (w *windowBase) reveal(path string) {
-	w.run(locales.FilesReveal(), func(context.Context) (string, error) { return locales.FilesRevealed(), w.desktop.Reveal(path) }, nil)
+	w.run(locales.FilesReveal(runtime.GOOS), func(context.Context) (string, error) { return locales.FilesRevealed(), w.desktop.Reveal(path) }, nil)
 }
 
 func (w *windowBase) copy(text string) {

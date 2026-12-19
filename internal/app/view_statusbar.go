@@ -1,58 +1,69 @@
 package app
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/ntnyq/rivu/locales"
 )
 
-func (w *mainWindow) statusBar(c *ui.Context, p palette) {
-	ui.Row(c).Height(34).Shrink(0).Padding(0, 15).Gap(22).Background(p.alt).BorderWidth(1, 0, 0, 0).BorderColor(p.line).Children(func() {
-		ui.Row(c).Gap(5).Children(func() { glyph(c, "arrow-down", 12, p.blue); ui.Text(c, rate(w.snapshot.DownRate)).FontSize(10) })
-		ui.Row(c).Gap(5).Children(func() {
-			glyph(c, "arrow-up", 12, p.muted)
-			ui.Text(c, rate(w.snapshot.UpRate)).FontSize(10).TextColor(p.muted)
+func (w *mainWindow) statusBar(p palette) {
+	ui.Row().Style(s.Height(34), s.NoShrink(true), s.Padding(0, 15), s.Gap(22), s.Background(p.alt), s.BorderColor(p.line), s.BorderWidth(1, 0, 0, 0)).Children(func() {
+		ui.Row().Style(s.Gap(5)).Children(func() {
+			glyph("arrow-down", 12, p.blue)
+			ui.Text(func() string { w.observe(); return rate(w.snapshot.DownRate) }).Style(s.FontSize(10))
 		})
-		ui.Spacer(c)
-		message := w.status
-		if message == locales.CommonReady() {
-			message = ""
-		}
-		if w.snapshot.Error != "" {
-			message = problemText(w.snapshot.Issue, w.snapshot.Error)
-		}
-		col := p.muted
-		if w.failed || w.snapshot.Error != "" {
-			col = c.Theme().Danger
-		}
-		if w.snapshot.Error != "" && ui.Button(c, locales.CommonReload()).Clicked() && w.app != nil {
-			w.app.command("reload")
-		}
-		ui.Text(c, message).Role(ui.RoleStatus).SingleLine().MinWidth(0).FontSize(10).TextColor(col)
-		color := p.muted
-		if w.snapshot.SlowMode {
-			color = p.blue
-		}
-		limit := ui.Row(c).Gap(5).Focusable().Label(locales.TransferSpeedLimit())
-		limit.Children(func() {
-			glyph(c, "gauge", 13, color)
-			ui.Text(c, locales.TransferSpeedLimit()).FontSize(10).TextColor(color)
+		ui.Row().Style(s.Gap(5)).Children(func() {
+			glyph("arrow-up", 12, p.muted)
+			ui.Text(func() string { w.observe(); return rate(w.snapshot.UpRate) }).Style(s.FontSize(10), s.TextColor(p.muted))
 		})
-		if limit.Clicked() && w.app != nil {
-			w.app.slowMode()
-		}
-		peers := 0
-		for _, task := range w.snapshot.Tasks {
-			peers += task.Peers
-		}
-		network := locales.TrackerWaiting()
-		dot := p.muted
-		if peers > 0 {
-			network = locales.TransferPeersConnected()
-			dot = p.green
-		}
-		ui.Row(c).Gap(5).Children(func() {
-			ui.Box(c).Size(5, 5).Radius(3).Background(dot)
-			ui.Text(c, network).FontSize(10).TextColor(p.muted)
+		ui.Spacer()
+		ui.Show(func() bool { w.observe(); return w.snapshot.Error != "" && w.app != nil }, func() { ui.Button(locales.CommonReload()).OnClick(func() { w.app.command("reload") }) })
+		ui.Text(func() string {
+			w.observe()
+			if w.snapshot.Error != "" {
+				return problemText(w.snapshot.Issue, w.snapshot.Error)
+			}
+			if w.status == locales.CommonReady() {
+				return ""
+			}
+			return w.status
+		}).Role(ui.RoleStatus).Style(s.SingleLine(true), s.MinWidth(0), s.FontSize(10), s.TextColor(func() s.Color {
+			w.observe()
+			if w.failed || w.snapshot.Error != "" {
+				return s.Palette.Danger
+			}
+			return p.muted
+		}))
+		ui.Dynamic(func() {
+			w.observe()
+			color := p.muted
+			if w.snapshot.SlowMode {
+				color = p.blue
+			}
+			limit := ui.Row().Style(s.Gap(5)).Focusable().Label(locales.TransferSpeedLimit())
+			limit.Children(func() {
+				glyph("gauge", 13, color)
+				ui.Text(locales.TransferSpeedLimit()).Style(s.FontSize(10), s.TextColor(color))
+			})
+			limit.OnClick(func() {
+				if w.app != nil {
+					w.app.slowMode()
+				}
+			})
+			peers := 0
+			for _, task := range w.snapshot.Tasks {
+				peers += task.Peers
+			}
+			network := locales.TrackerWaiting()
+			dot := p.muted
+			if peers > 0 {
+				network = locales.TransferPeersConnected()
+				dot = p.green
+			}
+			ui.Row().Style(s.Gap(5)).Children(func() {
+				ui.Box().Style(s.Width(5), s.Height(5), s.Radius(3), s.Background(dot))
+				ui.Text(network).Style(s.FontSize(10), s.TextColor(p.muted))
+			})
 		})
 	})
 }

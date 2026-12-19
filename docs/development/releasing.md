@@ -7,7 +7,7 @@
 - Repository: `https://github.com/ntnyq/rivu`
 - Website: `https://rivu.ntnyq.dev`
 - Platforms: macOS, Windows, Linux
-- macOS minimum: 12.0
+- macOS minimum: 13.0
 
 These values are configured locally. DNS, website hosting and a GitHub release are separate deployment steps.
 
@@ -73,7 +73,7 @@ Do not run the workflow merely to obtain a local development bundle: it mutates 
 
 `mygo.json` configures `updates.github=ntnyq/rivu`, `tagPrefix=v` and the public verification key. The pinned MyGo build embeds the target's feed at `https://github.com/ntnyq/rivu/releases/latest/download/update-<target>.json`. The macOS universal build uses `darwin-universal` on both Apple Silicon and Intel. Full signed archives are used (`deltas=0`), so no previous release downloads are needed while building.
 
-The repository Actions secret **`MYGO_UPDATER_PRIVATE_KEY`** must contain the matching private key. The workflow checks that it exists before preparing a release and exposes it only to that check and the package-build step. `tools/releaseassets` verifies the Ed25519 signature of each archive's SHA-256 digest using the committed public key before collecting any files and again after combining artifacts, before creating a tag. Missing signed assets block release; `SHA256SUMS` alone is not an update signature.
+The repository Actions secret **`MYGO_UPDATER_PRIVATE_KEY`** must contain the matching private key. The workflow checks that it exists before preparing a release and exposes it only to that check and the package-build step. `tools/releaseassets` uses the committed public key to verify both Ed25519 signatures. The legacy signature covers the archive digest. MyGo 1.0 also signs the app identifier, target, version and digest in `signature2`. The workflow verifies both before collecting any files and again after combining artifacts, before creating a tag. Missing signed assets block release; `SHA256SUMS` alone is not an update signature.
 
 For a new fork, generate a dedicated key pair with `go tool mygo keygen`, set `updates.github` and `updates.publicKey`, adjust the repository URL checks in `tools/releaseassets`, and store the private key as that fork's Actions secret. Back up the private key outside Git; do not regenerate or replace a published application's key casually, because existing installations only trust their embedded public key. Never commit `mygo-update.key` or place it in workflow artifacts.
 
@@ -91,4 +91,4 @@ Before enabling this for users, test a controlled signed update, bad signature, 
 
 ## Licenses
 
-A license for Rivu's own code has not yet been selected in this repository. The engine is pinned to anacrolix/torrent v1.66.0 (MPL-2.0); MyGo and transitive dependencies have their own licenses. `THIRD_PARTY_NOTICES.md` records primary components. Prepare a complete dependency license inventory and fulfill corresponding source/notice obligations before distributing binaries.
+A license for Rivu's own code has not yet been selected in this repository. The engine is pinned to anacrolix/torrent v1.66.2 (MPL-2.0); MyGo and transitive dependencies have their own licenses. `THIRD_PARTY_NOTICES.md` records primary components. Prepare a complete dependency license inventory and fulfill corresponding source/notice obligations before distributing binaries.

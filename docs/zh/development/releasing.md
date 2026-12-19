@@ -7,7 +7,7 @@
 - 仓库：`https://github.com/ntnyq/rivu`
 - 网站：`https://rivu.ntnyq.dev`
 - 平台：macOS、Windows、Linux
-- 最低 macOS 版本：12.0
+- 最低 macOS 版本：13.0
 
 这些值已在本地配置。DNS、网站托管和 GitHub 发布是独立部署步骤。
 
@@ -73,7 +73,7 @@ macOS 签名和 DMG 创建需要 Mac。Windows 安装程序在 Windows 上构建
 
 `mygo.json` 已配置 `updates.github=ntnyq/rivu`、`tagPrefix=v` 与验证公钥。固定版本的 MyGo 构建会嵌入对应平台的 `https://github.com/ntnyq/rivu/releases/latest/download/update-<target>.json` 更新源。macOS 通用包在 Apple Silicon 与 Intel 上都使用 `darwin-universal`。当前采用完整签名更新包（`deltas=0`），构建时不需要下载历史版本。
 
-仓库 Actions Secret **`MYGO_UPDATER_PRIVATE_KEY`** 必须包含匹配的私钥。工作流在准备发布前检查该密钥是否存在，仅向此检查和打包步骤提供私钥。`tools/releaseassets` 使用已提交的公钥验证更新包 SHA-256 摘要的 Ed25519 签名，校验通过才收集文件；汇总产物后、创建标签前会再次验证。缺少签名产物会阻止发布，`SHA256SUMS` 本身不能代替更新签名。
+仓库 Actions Secret **`MYGO_UPDATER_PRIVATE_KEY`** 必须包含匹配的私钥。工作流在准备发布前检查该密钥是否存在，仅向此检查和打包步骤提供私钥。`tools/releaseassets` 使用已提交的公钥验证两份 Ed25519 签名。旧版签名覆盖更新包摘要，MyGo 1.0 的 `signature2` 还包含应用标识、目标平台和版本。收集文件前和汇总产物后都会验证两份签名。缺少签名产物会阻止发布，`SHA256SUMS` 本身不能代替更新签名。
 
 新 fork 应使用 `go tool mygo keygen` 生成专属密钥，修改 `updates.github`、`updates.publicKey` 和 `tools/releaseassets` 中的仓库地址校验，再将私钥放入该 fork 的 Actions Secret。请在 Git 外备份私钥；已发布的应用只信任内置公钥，不要随意重新生成或替换密钥。禁止将 `mygo-update.key` 提交到 Git 或放入工作流产物。
 
@@ -91,4 +91,4 @@ macOS 签名和 DMG 创建需要 Mac。Windows 安装程序在 Windows 上构建
 
 ## 许可证
 
-仓库尚未为 Rivu 自有代码选定许可证。引擎固定为 anacrolix/torrent v1.66.0，采用 MPL-2.0；MyGo 和传递依赖各有许可证。[第三方声明](https://github.com/ntnyq/rivu/blob/main/THIRD_PARTY_NOTICES.md)记录主要组件。分发二进制前，需要准备完整依赖许可证清单并履行源码及声明义务。
+仓库尚未为 Rivu 自有代码选定许可证。引擎固定为 anacrolix/torrent v1.66.2，采用 MPL-2.0；MyGo 和传递依赖各有许可证。[第三方声明](https://github.com/ntnyq/rivu/blob/main/THIRD_PARTY_NOTICES.md)记录主要组件。分发二进制前，需要准备完整依赖许可证清单并履行源码及声明义务。

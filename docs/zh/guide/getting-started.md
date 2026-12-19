@@ -4,7 +4,7 @@
 
 ## 获取 Rivu
 
-Rivu 支持 **macOS 12 及以上版本、Windows 10 / 11 和 Linux**。从项目的 [GitHub Releases](https://github.com/ntnyq/rivu/releases) 下载对应系统的安装包。
+Rivu 支持 **macOS 13 及以上版本、Windows 10 / 11 和 Linux**。从项目的 [GitHub Releases](https://github.com/ntnyq/rivu/releases) 下载对应系统的安装包。
 
 | 系统                     | 安装包                                                  | 安装方式                                                                           |
 | ------------------------ | ------------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -13,7 +13,7 @@ Rivu 支持 **macOS 12 及以上版本、Windows 10 / 11 和 Linux**。从项目
 | Linux（Debian / Ubuntu） | x64 `rivu_<version>_amd64.deb`                          | 使用下载文件的实际名称，运行 `sudo apt install ./rivu_<version>_amd64.deb`。       |
 | 其他 Linux 发行版        | x64 `rivu-<version>-linux-amd64.tar.gz` 和 `install.sh` | 将两者下载到同一目录，运行 `sh install.sh`，为当前用户安装到 `~/.local/rivu.app`。 |
 
-Linux 原生窗口需要 GTK 3；系统托盘还需要 `libayatana-appindicator3`（Debian / Ubuntu 可安装 `libayatana-appindicator3-1`）。Rivu 使用原生 UI，窗口不需要 WebView2 或 WebKitGTK，但当前 MyGo 生成的 DEB 仍声明了 WebKitGTK 依赖。
+Linux 需要 GTK 4.14 或更高版本。托盘图标通过 D-Bus 提供，桌面面板需支持 StatusNotifierItem。GNOME 用户可启用 AppIndicator 扩展。Rivu 使用原生界面，无需安装 WebKitGTK。
 
 ### macOS 安装说明
 
@@ -29,8 +29,6 @@ Linux 原生窗口需要 GTK 3；系统托盘还需要 `libayatana-appindicator3
 2. 打开 **Apple 菜单 → 系统设置 → 隐私与安全性**，向下滚动到**安全性**区域。
 3. 找到 Rivu 被阻止打开的提示，点击**仍要打开**；如有要求，按提示验证身份。
 4. 在再次出现的确认框中点击**打开**。macOS 会为这份 Rivu 保存例外，之后可以正常打开。
-
-在 **macOS 12 Monterey** 上，入口为 **系统偏好设置 → 安全性与隐私 → 通用**；如有需要，先解锁面板，再点击**仍要打开**。
 
 如果没有看到**仍要打开**，请再次尝试启动 Rivu，然后返回该面板。受管理的 Mac 可能需要管理员协助。如果提示应用**将损坏你的电脑**或**已损坏**，请停止操作并[反馈完整提示](https://github.com/ntnyq/rivu/issues)。
 
@@ -57,23 +55,21 @@ go tool mygo build
 
 ## 添加第一个下载
 
-下文快捷键使用 macOS 按键符号，Windows 和 Linux 请将 **⌘** 替换为 **Ctrl**。
-
-1. 选择 **添加下载**，或按 **⌘N**。
+1. 选择 **添加下载**，或按 **⌘N**（Windows 和 Linux 使用 **Ctrl+N**）。
 2. 选择 `.torrent` 文件或粘贴磁力链接，也可将种子文件拖入主窗口。
 3. 选择保存位置，点击 **读取并预览**。
 4. 检查名称、大小和文件列表，至少保留一个选中文件，然后添加任务。
 
-默认下载目录是 `~/Downloads/Rivu`。新下载请选择没有冲突文件的位置；复用已有数据请参考[接管已有文件](adding-downloads.md#复用已有文件)。
+默认下载目录是系统下载文件夹下的 `Rivu` 子目录。新下载请选择没有冲突文件的位置；复用已有数据请参考[接管已有文件](adding-downloads.md#复用已有文件)。
 
 磁力链接需要明确的 Tracker 或对等节点地址才能开始解析。如果链接被拒绝或解析超时，请阅读[磁力链接预览](adding-downloads.md#预览磁力链接)。
 
 ## 查看下载进度
 
-选择任务可查看进度、文件与连接信息。通过侧边栏筛选活动、已完成或已暂停的传输；关闭主窗口后，可在菜单栏面板查看简要信息。
+选择任务可查看进度、文件与连接信息。通过侧边栏筛选活动、已完成或已暂停的传输。
 
-关闭窗口会继续下载；**⌘Q** 会在保存会话后退出应用并停止传输。
+Windows 和 Linux 需要可用的系统托盘，关闭最后一个窗口后才能继续下载。macOS 隐藏菜单栏图标后仍可在后台传输。按 **⌘Q**（Windows 和 Linux 按 **Ctrl+Q**）可保存会话并退出应用。
 
 ## 调整常用设置
 
-按 **⌘,** 打开设置，选择语言、默认保存位置与带宽限制。接下来可以了解[队列与做种管理](managing-transfers.md)，或设置[自动导入](automation.md)。
+按 **⌘,**（Windows 和 Linux 使用 **Ctrl+,**）打开设置，选择语言、默认保存位置与带宽限制。接下来可以了解[队列与做种管理](managing-transfers.md)，或设置[自动导入](automation.md)。

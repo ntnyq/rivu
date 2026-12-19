@@ -24,7 +24,7 @@ hero:
 
 features:
   - title: At home on your desktop
-    details: Native windows, light and dark appearances, keyboard shortcuts, and a menu bar panel.
+    details: Native windows, light and dark appearances, keyboard shortcuts, and menu bar or system tray controls.
     link: /guide/settings
   - title: Choose what to download
     details: Preview torrents and magnet links, select files and priorities, then start your transfer.
@@ -54,7 +54,7 @@ features:
 
 ## Close the window. Keep downloading.
 
-Leave transfers in the background and check speeds and progress from the menu bar. Pause the queue, switch limits, or add a download whenever you need to. Quitting the app saves the session and stops transfers.
+Control transfers from the macOS menu bar or the Windows and Linux system tray. Quitting the app saves the session and stops transfers.
 
 <p align="center">
   <img src="/images/menu-bar.png" alt="Rivu menu bar panel and quick controls" width="360">
@@ -64,12 +64,12 @@ Leave transfers in the background and check speeds and progress from the menu ba
 
 1. **Add a source**: open a torrent file or paste a magnet link.
 2. **Choose your files**: preview the contents, set priorities, and pick a destination.
-3. **Start the transfer**: follow progress in the main window or menu bar.
+3. **Start the transfer**: follow progress in the main window.
 
 [Read the getting started guide →](guide/getting-started.md)
 
 ::: info Current availability
-Rivu supports macOS 12 or later, Windows 10 / 11, and Linux. Download the package for your system from [GitHub Releases](https://github.com/ntnyq/rivu/releases), or build from source. See [Get started](guide/getting-started.md) for installation and Linux dependencies. New release builds support signed updates from GitHub Releases. Apple Developer ID signing and notarization are still being prepared.
+Rivu supports macOS 13 or later, Windows 10 / 11, and Linux. Download the package for your system from [GitHub Releases](https://github.com/ntnyq/rivu/releases), or build from source. See [Get started](guide/getting-started.md) for installation and Linux dependencies. New release builds support signed updates from GitHub Releases. Apple Developer ID signing and notarization are still being prepared.
 :::
 
 ## Speaks your language

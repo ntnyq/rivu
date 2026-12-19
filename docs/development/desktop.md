@@ -16,6 +16,7 @@
 
 ## Platform policies
 
+- All five catalogs use ICU selectors for file locations, tray controls, notifications, startup and removal. The task menu and inspector use Finder on macOS, File Explorer on Windows and the default file manager on Linux.
 - Windows/Linux expose Settings, About and Quit in the File menu; shortcut hints use Control. Saving the tray preference applies immediately even when the language is unchanged. macOS keeps its existing application menu and Command hints.
 - Transfer proxy routing in `internal/netproxy` uses environment variables and Windows system settings. HTTP trackers and TCP peers resolve new routes without restarting. TCP uses CONNECT or SOCKS5, while DHT/UDP trackers retain OS routing. Local proxy-only swarm tests verify peer discovery and complete payload transfer. Native Windows system-proxy/TUN switching and proxy-provider BT policies still require acceptance checks.
 - New default destinations use Windows Known Folders or Linux XDG user directories. Saved destinations stay unchanged. Import review and watched-folder imports create only the current or legacy Rivu default under an existing downloads directory. They never recreate missing parents or redirected volumes.

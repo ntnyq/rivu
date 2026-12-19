@@ -1,16 +1,22 @@
 package app
 
-import "github.com/egoist/mygo/ui"
-import "github.com/ntnyq/rivu/internal/session"
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	"github.com/ntnyq/rivu/internal/session"
+)
 
-type palette struct{ surface, sidebar, alt, text, muted, line, blue, soft, green, orange, track ui.Color }
+type palette struct{ surface, sidebar, alt, text, muted, line, blue, soft, green, orange, track s.Color }
 
-func designTheme(c *ui.Context) palette {
-	p := palette{ui.Hex("#ffffff"), ui.Hex("#f0f1f5"), ui.Hex("#f7f8fa"), ui.Hex("#20232a"), ui.Hex("#626975"), ui.Hex("#e3e5e9"), ui.Hex("#0868db"), ui.Hex("#eaf2ff"), ui.Hex("#25834c"), ui.Hex("#a75a0a"), ui.Hex("#e5e8ed")}
-	if c.Theme().Dark {
-		p = palette{ui.Hex("#202226"), ui.Hex("#27292e"), ui.Hex("#272a30"), ui.Hex("#f1f2f5"), ui.Hex("#a8aeb9"), ui.Hex("#3b3e45"), ui.Hex("#5aa2ff"), ui.Hex("#283d59"), ui.Hex("#6bc18b"), ui.Hex("#e9af67"), ui.Hex("#40444d")}
+func paletteFor(dark bool) palette {
+	p := palette{s.Hex("#ffffff"), s.Hex("#f0f1f5"), s.Hex("#f7f8fa"), s.Hex("#20232a"), s.Hex("#626975"), s.Hex("#e3e5e9"), s.Hex("#0868db"), s.Hex("#eaf2ff"), s.Hex("#25834c"), s.Hex("#a75a0a"), s.Hex("#e5e8ed")}
+	if dark {
+		p = palette{s.Hex("#202226"), s.Hex("#27292e"), s.Hex("#272a30"), s.Hex("#f1f2f5"), s.Hex("#a8aeb9"), s.Hex("#3b3e45"), s.Hex("#5aa2ff"), s.Hex("#283d59"), s.Hex("#6bc18b"), s.Hex("#e9af67"), s.Hex("#40444d")}
 	}
-	theme := *c.Theme()
+	return p
+}
+func appTheme(theme *ui.Theme) *ui.Theme {
+	p := paletteFor(theme.Dark)
 	theme.Background = p.surface
 	theme.Surface = p.surface
 	theme.SurfaceHover = p.track
@@ -23,23 +29,27 @@ func designTheme(c *ui.Context) palette {
 	theme.Warning = p.orange
 	theme.FontSize = 12
 	theme.Radius = 6
-	c.SetTheme(&theme)
-	return p
+	return theme
 }
-func taskColor(c *ui.Context, phase session.Phase) ui.Color {
-	t := c.Theme()
+func designTheme() palette { return paletteFor(ui.Current().Theme().Dark) }
+func themedView(body func()) {
+	c := ui.Current()
+	c.SetThemes(appTheme(ui.LightTheme()), appTheme(ui.DarkTheme()))
+	ui.Dynamic(func() { c.Locale(); c.Theme(); body() })
+}
+func taskColor(phase session.Phase) s.Color {
 	switch phase {
 	case "completed", "seeding":
-		return t.Success
+		return s.Palette.Success
 	case "error":
-		return t.Warning
+		return s.Palette.Warning
 	case "paused":
-		return ui.Hex("#9ca7b9")
+		return s.Hex("#9ca7b9")
 	}
-	return t.Accent
+	return s.Palette.Accent
 }
-func progressTrack(c *ui.Context, value float64, color, track ui.Color, height float32) {
-	ui.Row(c).FillWidth().Height(height).Radius(height).Background(track).Children(func() {
-		ui.Box(c).WidthPercent(float32(min(1, max(0, value)) * 100)).Height(height).Radius(height).Background(color)
+func progressTrack(value float64, color, track s.Color, height float32) {
+	ui.Row().Style(s.Width(s.Fill), s.Height(height), s.Radius(height), s.Background(track)).Children(func() {
+		ui.Box().Style(s.Width(s.Percent(float32(min(1, max(0, value))*100))), s.Height(height), s.Radius(height), s.Background(color))
 	})
 }

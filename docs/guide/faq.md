@@ -2,7 +2,7 @@
 
 ## Which platforms are supported?
 
-Rivu supports **macOS 12 or later, Windows 10 / 11, and Linux**. Releases include a universal macOS DMG, a Windows x64 installer, and Linux x64 DEB and archive packages. Linux needs GTK 3, plus AppIndicator for the tray. See [installation](getting-started.md#get-rivu) for details.
+Rivu supports **macOS 13 or later, Windows 10 / 11, and Linux**. Releases include a universal macOS DMG, a Windows x64 installer, and Linux x64 DEB and archive packages. Linux needs GTK 4.14 or later and a compatible desktop panel for the tray. See [installation](getting-started.md#get-rivu) for details.
 
 ## Where can I download Rivu?
 
@@ -14,11 +14,11 @@ Rivu accepts `.torrent` files and magnet links for v1, v2-only, and hybrid BitTo
 
 ## Does closing the window stop downloads?
 
-No. Transfers continue while Rivu is running. Use the menu bar panel to check progress or reopen the window. Quitting the app saves the session and stops transfers.
+On macOS, transfers continue after you close the window. Windows and Linux require a working system tray for transfers to continue after you close the last window. Quitting saves the session and stops transfers.
 
 ## Does removing a task delete my files?
 
-Files are kept by default. Moving files to Trash is a separate option, limited to files owned by that transfer. Existing files adopted by Rivu are always retained on removal.
+Files are kept by default. Moving files to Trash or the Recycle Bin is a separate option, limited to files owned by that transfer. Existing files adopted by Rivu are always retained on removal.
 
 ## Why does Rivu check files after restarting?
 

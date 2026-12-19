@@ -6,6 +6,8 @@ Use the sidebar to filter downloading, seeding, completed, paused, or attention-
 
 Select a task to inspect its progress, file tree, and connections. The Connections tab shows peer count, Tracker announce results, and failures. After a successful announce, it estimates the next announce time from the interval returned by the Tracker.
 
+Right-click a task to show its download location in Finder on macOS, File Explorer on Windows, or the default file manager on Linux.
+
 ## Pause and resume
 
 Pause or resume one task from its controls. To stop a group temporarily, choose **Pause All**, then **Resume Paused Batch** when you are ready.
@@ -33,12 +35,14 @@ The time limit can be used alongside a ratio policy. It counts active seeding ti
 
 ## Keep downloading in the background
 
-Closing the main window leaves Rivu and its transfers running. Use the menu bar panel to view speeds and active tasks, pause transfers, toggle limits, add a download, or reopen the window.
+On macOS, close the main window and reopen it from the Dock or menu bar. On Windows and Linux, transfers continue after the last window closes when Rivu has created a system tray icon. Without a tray, closing the last window starts the quit process.
+
+The macOS menu bar and Windows tray panels show speeds and active transfers. On Linux, use the tray menu to pause transfers, toggle limits, add a download, or reopen the window.
 
 Quitting Rivu saves the session and stops transfers. On restoration, downloaded data is verified instead of trusting a saved percentage.
 
 ## Remove a task
 
-Removing a task **keeps downloaded files by default**. Moving files to Trash is a separate option, available only for files recorded as owned by that transfer. Adopted files remain on disk.
+Removing a task **keeps downloaded files by default**. Moving files to Trash or the Recycle Bin is a separate option, available only for files recorded as owned by that transfer. Adopted files remain on disk.
 
 If moving files to Trash partly fails, Rivu records the completed steps and reports the problem. It does not fall back to permanent deletion. See [troubleshooting](troubleshooting.md) before retrying a failed removal.

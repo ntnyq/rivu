@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/i18n"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/ntnyq/rivu/internal/config"
 	"github.com/ntnyq/rivu/internal/problem"
@@ -69,14 +70,14 @@ func TestFileTreeSearchAndDirectoryActions(t *testing.T) {
 	files := []session.File{{Path: "a/one", Priority: 1}, {Path: "a/two", Priority: 1}, {Path: "b/three", Priority: 1}}
 	var state fileTreeState
 	var changes [][]int
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Fill().Children(func() {
-			fileTree(c, files, &state, true, func(indices []int, priority int) {
+	tt := ui.NewTester(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			fileTree(files, &state, true, func(indices []int, priority int) {
 				if priority != 2 {
 					t.Fatalf("priority = %d, want high", priority)
 				}
 				changes = append(changes, indices)
-			}).Grow(1).MinHeight(0)
+			}).Style(s.Grow(1), s.MinHeight(0))
 		})
 	}, 320, 360)
 	chooseHigh := func() {
@@ -107,7 +108,7 @@ func TestFileTreeSearchAndDirectoryActions(t *testing.T) {
 	if len(changes) != 2 || !slices.Equal(changes[0], []int{0, 1}) || !slices.Equal(changes[1], []int{1}) {
 		t.Fatalf("directory actions selected wrong indices: %v", changes)
 	}
-	state.search = ""
+	state.search.Set("")
 	tt.Frame()
 	if tt.HasText("two") {
 		t.Fatal("clearing search lost the previous collapsed state")
@@ -138,12 +139,13 @@ func TestFilesInspectorScrollsPastFormerPage(t *testing.T) {
 			}
 			w.selectOnly(task.ID)
 			w.inspector, w.tab = true, 1
-			tt := ui.NewTester(w.view, width, 560)
+			tt := ui.NewTester(w.view, float32(width), 560)
 			tt.Frame()
 			if !tt.HasText("file-000") || tt.HasText("file-199") {
 				t.Fatal("outline should render visible rows only")
 			}
-			w.fileState.all.outline.List.ScrollToEnd()
+			w.fileState.all.outline.ScrollToEnd()
+			w.dispatch(func() { w.snapshot.Tasks[0].DownRate++ })
 			tt.Frame()
 			tt.Frame()
 			if !tt.HasText("file-199") {
@@ -172,8 +174,8 @@ func TestImportFileOutlineScrollsInsideReview(t *testing.T) {
 	// The first large scroll estimates offscreen row heights. The second
 	// reaches the end once the list has measured the rows near it.
 	x, y := first.X+10, first.Y+first.H/2
-	tt.Scroll(x, y, 0, 10000)
-	tt.Scroll(x, y, 0, 500)
+	tt.Scroll(ui.Point{X: x, Y: y}, 0, 10000)
+	tt.Scroll(ui.Point{X: x, Y: y}, 0, 500)
 	if !tt.HasText("file-199") {
 		t.Fatal("scrolling the import outline did not reach the final file")
 	}
@@ -219,7 +221,7 @@ func TestVirtualTaskListReachesLastTask(t *testing.T) {
 	if tt.HasText("Task 999") {
 		t.Fatal("offscreen task eagerly built")
 	}
-	w.listState.ScrollTo(999, ui.End)
+	w.listState.ScrollTo(999, s.End)
 	tt.Frame()
 	tt.Frame()
 	if !tt.HasText("Task 999") {

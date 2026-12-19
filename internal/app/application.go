@@ -25,6 +25,7 @@ type application struct {
 	tray                           *mygo.Tray
 	cancelTrayClick                func()
 	panel                          *mygo.Window
+	panelRevision                  revision
 	snapshot                       session.Snapshot
 	pending                        []string
 	addScheduled                   bool
@@ -123,9 +124,9 @@ func (a *application) observe() {
 					if height := presentTray(snap).height(); height != previousPanelHeight {
 						a.panel.SetSize(trayWidth, height)
 					}
-					a.panel.Update(func() {})
+					a.panel.Update(a.panelRevision.refresh)
 				}
-				if a.settingsWindow != nil && !a.settingsWindow.closed {
+				if a.settingsWindow != nil && !a.settingsWindow.closed && a.settingsWindow.settingsTab == 4 {
 					a.settingsWindow.dispatch(func() {})
 				}
 				a.notifications(snap)
@@ -234,11 +235,11 @@ func (a *application) requestQuit(restart bool) {
 	if a.store.Snapshot().ConfirmQuit && (a.work.drained() != nil || a.session.HasPendingRunIntent()) {
 		w := a.openWindow()
 		w.dispatch(func() {
-			if !w.quitConfirm || w.quitRestart != restart {
-				w.rememberQuit = false
+			if w.quitRestart != restart {
+				w.quitConfirm.Set(false)
 			}
 			w.quitRestart = restart
-			w.quitConfirm = true
+			w.quitConfirm.Set(true)
 		})
 		return
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"path/filepath"
 	"runtime"
+	"strconv"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -21,6 +22,10 @@ type settingsWindow struct {
 	downloadLimit, uploadLimit, slowDownload, slowUpload bandwidthInput
 	seedMode                                             int
 	seedHours, scheduleStart, scheduleEnd                string
+}
+
+func loginStatus() string {
+	return locales.SettingsLoginStatus(strconv.FormatBool(mygo.App.OpenAtLogin()))
 }
 
 func newSettingsWindow(store *config.Store) *settingsWindow {
@@ -43,7 +48,7 @@ func (a *application) openSettings() {
 	}
 	w := newSettingsWindow(a.store)
 	w.app = a
-	w.loginStatus = locales.SettingsLoginStatusDetails(mygo.App.OpenAtLogin())
+	w.loginStatus = loginStatus()
 	opts := settingsWindowOptions(runtime.GOOS)
 	opts.Content = ui.View(w.settingsView)
 	w.win = mygo.NewWindow(opts)

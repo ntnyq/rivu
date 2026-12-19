@@ -62,7 +62,7 @@ func TestCommandPaletteSearchAndKeyboardDispatch(t *testing.T) {
 	}
 	w := newWindow(store)
 	w.app = &application{session: manager}
-	w.commandPalette.Open = true
+	w.commandPalette.Open.Set(true)
 	tt := ui.NewTester(w.view, 880, 560)
 	tt.Frame()
 	if !tt.Focused(locales.MenuCommandPalette()) || !tt.HasText(ui.ShortcutText(ui.Cmd, ui.KeyO)) {
@@ -73,7 +73,7 @@ func TestCommandPaletteSearchAndKeyboardDispatch(t *testing.T) {
 		t.Fatal("fuzzy search did not narrow the available commands")
 	}
 	tt.Key(0, ui.KeyEnter)
-	if w.commandPalette.Open || w.commandPalette.Query != "" {
+	if w.commandPalette.Open.Get() || w.commandPalette.Query.Get() != "" {
 		t.Fatal("choosing a command did not close and reset the palette")
 	}
 	if done := w.app.work.drained(); done != nil {
@@ -82,10 +82,10 @@ func TestCommandPaletteSearchAndKeyboardDispatch(t *testing.T) {
 	if manager.HasPendingRunIntent() || !manager.Snapshot().Tasks[0].Batch {
 		t.Fatal("palette did not execute Pause All through the application")
 	}
-	w.commandPalette.Open = true
+	w.commandPalette.Open.Set(true)
 	tt.Frame()
 	tt.Key(0, ui.KeyEscape)
-	if w.commandPalette.Open {
+	if w.commandPalette.Open.Get() {
 		t.Fatal("Escape did not dismiss the palette")
 	}
 }

@@ -94,8 +94,8 @@ func TestLanguageMatchingAndFormatting(t *testing.T) {
 	if got := In("en").TransferCount(1234); got != "Transfers: 1234" {
 		t.Fatal("ungrouped count:", got)
 	}
-	if got := In("en").SettingsLoginStatus(true); got != "Enabled in system: true" {
-		t.Fatal("boolean:", got)
+	if got := In("en").SettingsLoginStatus("true"); got != "Start at sign-in: On" {
+		t.Fatal("login status:", got)
 	}
 	for _, tag := range Catalog.Languages() {
 		if got := In(tag).FilesOwnershipChanged("资料/{file}%s.txt"); !strings.Contains(got, "资料/{file}%s.txt") {
@@ -156,5 +156,47 @@ func TestMessageReferences(t *testing.T) {
 		if !used[name] {
 			t.Errorf("unused message %q", key)
 		}
+	}
+}
+
+func TestDesktopMessages(t *testing.T) {
+	for _, test := range []struct{ tag, finder, explorer, manager, bin, tray string }{
+		{"en", "Show in Finder", "Show in File Explorer", "Show in File Manager", "the Recycle Bin", "system tray"},
+		{"zh-Hans", "在访达中显示", "在文件资源管理器中显示", "在文件管理器中显示", "回收站", "系统托盘"},
+		{"zh-Hant", "在 Finder 中顯示", "在檔案總管中顯示", "在檔案管理器中顯示", "資源回收筒", "系統匣"},
+		{"ja", "Finder で表示", "エクスプローラーで表示", "ファイルマネージャーで表示", "ごみ箱", "システムトレイ"},
+		{"ko", "Finder에서 보기", "파일 탐색기에서 보기", "파일 관리자에서 보기", "휴지통", "시스템 트레이"},
+	} {
+		t.Run(test.tag, func(t *testing.T) {
+			m := In(test.tag)
+			for goos, want := range map[string]string{"darwin": test.finder, "windows": test.explorer, "linux": test.manager} {
+				if got := m.FilesReveal(goos); got != want {
+					t.Errorf("%s reveal = %q, want %q", goos, got, want)
+				}
+				trash := m.FilesTrashName(goos)
+				if goos == "windows" && trash != test.bin {
+					t.Errorf("recycle bin = %q", trash)
+				}
+				for _, msg := range []string{m.FilesShared(trash), m.FilesTrashUnavailable(trash), m.RemovalHint(trash), m.RemovalTrashFiles(trash)} {
+					if !strings.Contains(msg, trash) {
+						t.Errorf("%s missing %q in %q", goos, trash, msg)
+					}
+				}
+				if goos != "darwin" {
+					if !strings.Contains(m.SettingsTray(goos), test.tray) || !strings.Contains(m.SettingsBackgroundHint(goos), m.MenuFile()+" → "+m.MenuQuit()) {
+						t.Errorf("%s tray or quit hint does not match menu", goos)
+					}
+					if m.SettingsNotificationsHint(goos) == m.SettingsNotificationsHint("darwin") || m.SettingsStartupHint(goos) == m.SettingsStartupHint("darwin") {
+						t.Errorf("%s uses macOS settings", goos)
+					}
+				}
+			}
+			if m.SettingsTrayHint("linux") == m.SettingsTrayHint("windows") {
+				t.Error("Linux has a menu instead of a progress panel")
+			}
+			if m.SettingsLoginStatus("true") == m.SettingsLoginStatus("false") {
+				t.Error("indistinguishable login states")
+			}
+		})
 	}
 }

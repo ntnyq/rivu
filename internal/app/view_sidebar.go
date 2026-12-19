@@ -4,35 +4,38 @@ import (
 	"fmt"
 	"runtime"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/ntnyq/rivu/locales"
 )
 
-func (w *mainWindow) sidebar(c *ui.Context, p palette) {
-	bar := c.TitleBar()
-	ui.Column(c).Width(191).Shrink(0).Background(p.sidebar).BorderWidth(0, 1, 0, 0).BorderColor(p.line).Children(func() {
+func (w *mainWindow) sidebar(p palette) {
+	c := ui.Current()
+	bar := c.TitleBar().Get()
+	ui.Column().Style(s.Width(191), s.NoShrink(true), s.Background(p.sidebar), s.BorderColor(p.line), s.BorderWidth(0, 1, 0, 0)).Children(func() {
 		if bar.Height > 0 {
-			ui.Row(c).Height(bar.Height).Shrink(0).Padding(0, 12, 0, bar.Left).DragWindow().Children(func() {
-				ui.Spacer(c)
-				if iconButton(c, "sidebar", locales.SidebarCollapse(), true) {
+			ui.Row().Style(s.Height(bar.Height), s.NoShrink(true), s.Padding(0, 12, 0, bar.Left)).DragWindow().Children(func() {
+				ui.Spacer()
+				iconButton("sidebar", locales.SidebarCollapse()).OnClick(func() {
 					w.sidebarHidden = true
-				}
+					w.refresh()
+				})
 			})
 		}
 		height := float32(56)
 		if bar.Height == 0 {
 			height = 69
 		}
-		ui.Row(c).Height(height).Shrink(0).Padding(0, 12, 0, 18).Gap(8).DragWindow().Children(func() {
-			ui.Image(c, appMark).Size(32, 32)
-			ui.Text(c, "Rivu").FontSize(18).Bold()
-			ui.Spacer(c).DragWindow()
-			if bar.Height == 0 && iconButton(c, "sidebar", locales.SidebarCollapse(), true) {
-				w.sidebarHidden = true
+		ui.Row().Style(s.Height(height), s.NoShrink(true), s.Padding(0, 12, 0, 18), s.Gap(8)).DragWindow().Children(func() {
+			ui.Image(appMark).Style(s.Width(32), s.Height(32))
+			ui.Text("Rivu").Style(s.FontSize(18), s.FontWeight(s.Bold))
+			ui.Spacer().DragWindow()
+			if bar.Height == 0 {
+				iconButton("sidebar", locales.SidebarCollapse()).OnClick(func() { w.sidebarHidden = true; w.refresh() })
 			}
 		})
-		ui.Column(c).Padding(16, 12, 0, 12).Gap(3).Children(func() {
-			ui.Text(c, locales.SidebarLibrary()).FontSize(11).Bold().TextColor(p.muted).Padding(0, 10, 8, 10)
+		ui.Column().Style(s.Padding(16, 12, 0, 12), s.Gap(3)).Children(func() {
+			ui.Text(locales.SidebarLibrary()).Style(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(p.muted), s.Padding(0, 10, 8, 10))
 			icons := []string{"grid", "arrow-down", "arrow-up", "check", "pause", "alert"}
 			for i, label := range filterLabels() {
 				count := 0
@@ -42,62 +45,63 @@ func (w *mainWindow) sidebar(c *ui.Context, p palette) {
 					}
 				}
 				selected := w.filter == i
-				bg, ink, iconColor := ui.Transparent, p.text, p.blue
+				bg, ink, iconColor := s.Transparent, p.text, p.blue
 				if i == 5 {
 					iconColor = p.orange
 				}
 				if selected {
 					bg = p.blue
-					if c.Theme().Dark {
-						bg = ui.Hex("#176dcf")
+					if ui.Untrack(func() bool { return c.Theme().Dark }) {
+						bg = s.Hex("#176dcf")
 					}
-					ink = ui.Hex("#ffffff")
+					ink = s.Hex("#ffffff")
 					iconColor = ink
 				}
-				row := ui.Row(c).Key(label).Height(35).FillWidth().Padding(0, 11).Gap(10).Radius(7).Background(bg).Focusable().Label(label)
-				if !selected && row.Hovered() {
-					row.Background(p.track)
+				row := ui.Row().Key(label).Style(s.Height(35), s.Width(s.Fill), s.Padding(0, 11), s.Gap(10), s.Radius(7), s.Background(bg)).Focusable().Label(label)
+				if !selected {
+					row.Style(s.Hover(s.Background(p.track)))
 				}
 				row.Children(func() {
-					glyph(c, icons[i], 17, iconColor)
-					ui.Text(c, label).FontSize(12).TextColor(ink)
-					ui.Spacer(c)
+					glyph(icons[i], 17, iconColor)
+					ui.Text(label).Style(s.FontSize(12), s.TextColor(ink))
+					ui.Spacer()
 					color := p.muted
 					if selected {
 						color = ink
 					}
-					ui.Text(c, fmt.Sprint(count)).FontSize(11).TextColor(color)
+					ui.Text(fmt.Sprint(count)).Style(s.FontSize(11), s.TextColor(color))
 				})
-				if row.Clicked() || row.Shortcut(0, ui.KeyEnter) {
-					w.filter = i
-				}
+				choose := func() { w.filter = i; w.refresh() }
+				row.OnClick(choose).OnShortcut(0, ui.KeyEnter, choose)
 			}
 		})
-		ui.Spacer(c)
-		ui.Column(c).Padding(20, 18, 6, 18).Gap(12).Children(func() {
-			ui.Row(c).Gap(8).Children(func() {
-				glyph(c, "drive", 17, p.muted)
-				ui.Column(c).Gap(5).MinWidth(0).Children(func() {
-					ui.Text(c, locales.SidebarDownloadLocation()).FontSize(11)
-					ui.Text(c, compactPath(w.settings.Destination)).FontSize(9).SingleLine().TruncateStart().TextColor(p.muted).
+		ui.Spacer()
+		ui.Column().Style(s.Padding(20, 18, 6, 18), s.Gap(12)).Children(func() {
+			ui.Row().Style(s.Gap(8)).Children(func() {
+				glyph("drive", 17, p.muted)
+				ui.Column().Style(s.Gap(5), s.MinWidth(0)).Children(func() {
+					ui.Text(locales.SidebarDownloadLocation()).Style(s.FontSize(11))
+					ui.Text(compactPath(w.settings.Destination)).Style(s.FontSize(9), s.SingleLine(true), s.TextColor(p.muted)).TruncateStart().
 						Tooltip(w.settings.Destination)
 				})
 			})
 			if w.diskTotal > 0 {
-				ui.Text(c, locales.SidebarAvailableSpace(bytes(w.diskFree))).FontSize(9).TextColor(p.muted)
-				progressTrack(c, 1-float64(w.diskFree)/float64(w.diskTotal), p.muted.Alpha(.5), p.track, 3)
+				ui.Text(locales.SidebarAvailableSpace(bytes(w.diskFree))).Style(s.FontSize(9), s.TextColor(p.muted))
+				progressTrack(1-float64(w.diskFree)/float64(w.diskTotal), p.muted.Alpha(.5), p.track, 3)
 			} else {
-				ui.Box(c).Height(3).Background(p.track).Radius(3)
+				ui.Box().Style(s.Height(3), s.Background(p.track), s.Radius(3))
 			}
-			settings := navigationButton(c, locales.SettingsLabel(), false, p).Margin(0, -6).Children(func() {
-				glyph(c, "settings", 17, p.text)
-				ui.Text(c, locales.SettingsLabel()).FontSize(12)
-				ui.Spacer(c)
-				ui.Text(c, shortcutHint(runtime.GOOS, ",")).FontSize(11).TextColor(p.muted)
+			settings := navigationButton(locales.SettingsLabel(), false, p).Style(s.Margin(0, -6)).Children(func() {
+				glyph("settings", 17, p.text)
+				ui.Text(locales.SettingsLabel()).Style(s.FontSize(12))
+				ui.Spacer()
+				ui.Text(shortcutHint(runtime.GOOS, ",")).Style(s.FontSize(11), s.TextColor(p.muted))
 			})
-			if settings.Clicked() && w.app != nil {
-				w.app.openSettings()
-			}
+			settings.OnClick(func() {
+				if w.app != nil {
+					w.app.openSettings()
+				}
+			})
 		})
 	})
 }

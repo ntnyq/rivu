@@ -3,7 +3,6 @@ package app
 import (
 	"path/filepath"
 	"runtime"
-	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -14,35 +13,37 @@ import (
 )
 
 type mainWindow struct {
-	listState ui.ListState
 	*windowBase
-	store                                                        *config.Store
-	settings                                                     config.Settings
-	snapshot                                                     session.Snapshot
-	diskFree, diskTotal                                          int64
-	sidebarHidden                                                bool
-	selected                                                     map[string]bool
-	anchor                                                       string
-	filter, sort, tab                                            int
-	search                                                       string
-	tagFilter, tagsDraft, tagsTask                               string
-	commandPalette                                               uicommand.State
-	fileTask                                                     string
-	fileState                                                    fileTreeState
-	relocateID, relocatePath                                     string
-	relocateOpen                                                 bool
-	inspector, removeOpen, trashFiles, quitConfirm, rememberQuit bool
-	quitRestart                                                  bool
-	removeIDs                                                    []string
+	store                                 *config.Store
+	settings                              config.Settings
+	snapshot                              session.Snapshot
+	diskFree, diskTotal                   int64
+	sidebarHidden, inspector              bool
+	listState                             *ui.ListElement[session.Task, string]
+	selected                              *ui.Set[string]
+	filter, sort, tab                     int
+	search                                *ui.Signal[string]
+	tagFilter, tagsDraft, tagsTask        string
+	commandPalette                        *uicommand.State
+	fileTask                              string
+	fileState                             fileTreeState
+	relocateID, relocatePath              string
+	relocateOpen, removeOpen, quitConfirm *ui.Signal[bool]
+	quitRestart                           bool
+	removeIDs                             []string
 }
 
 func newWindow(store *config.Store) *mainWindow {
 	return &mainWindow{
-		listState:  ui.ListState{MoveAnimation: &ui.Animation{Duration: 180 * time.Millisecond}},
-		windowBase: &windowBase{},
-		store:      store,
-		settings:   store.Snapshot(),
-		selected:   map[string]bool{},
+		windowBase:     &windowBase{},
+		commandPalette: uicommand.NewState(),
+		search:         ui.NewSignal(""),
+		relocateOpen:   ui.NewSignal(false),
+		removeOpen:     ui.NewSignal(false),
+		quitConfirm:    ui.NewSignal(false),
+		store:          store,
+		settings:       store.Snapshot(),
+		selected:       ui.NewSet[string](),
 	}
 }
 func (a *application) openWindow() *mainWindow {

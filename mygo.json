@@ -11,21 +11,20 @@
     "publicKey": "Bq7SOwF0NSwMvjBZQ9ZTGMMQA94AL8FyvLDnbqmtx94=",
     "deltas": 0
   },
-  "urlSchemes": [
-    "magnet"
-  ],
+  "urlSchemes": ["magnet"],
   "fileAssociations": [
     {
-      "ext": [
-        "torrent"
-      ],
+      "ext": ["torrent"],
       "name": "BitTorrent metadata",
       "mimeType": "application/x-bittorrent",
       "role": "Viewer"
     }
   ],
+  "linux": {
+    "webview": false
+  },
   "macos": {
-    "minimumSystemVersion": "12.0",
+    "minimumSystemVersion": "13.0",
     "infoPlist": {
       "NSHumanReadableCopyright": "© 2026 ntnyq · rivu.ntnyq.dev"
     }

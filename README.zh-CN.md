@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/macOS-12%2B-111827?logo=apple" alt="macOS 12 及以上版本">
+  <img src="https://img.shields.io/badge/macOS-13%2B-111827?logo=apple" alt="macOS 13 及以上版本">
   <img src="https://img.shields.io/badge/Windows-10%2F11-0078D4" alt="Windows 10 / 11">
-  <img src="https://img.shields.io/badge/Linux-GTK%203-FCC624?logo=linux" alt="Linux with GTK 3">
+  <img src="https://img.shields.io/badge/Linux-GTK%204.14%2B-FCC624?logo=linux" alt="Linux 需要 GTK 4.14 及以上版本">
   <img src="https://img.shields.io/badge/status-in%20development-2563eb" alt="开发中">
 </p>
 
@@ -37,11 +37,11 @@
 - **做种由你决定。** 完成后停止、达到目标分享率后停止，或限制做种时长；也可不限分享率持续做种。
 - **省去重复操作。** 按每日时段限速，监视文件夹并自动导入新种子。
 
-移除任务默认保留文件；将下载文件移到废纸篓需要单独选择。
+移除任务默认保留文件；将下载文件移到废纸篓或回收站需要单独选择。
 
 ## 关闭窗口，继续下载
 
-传输在后台运行时，Rivu 仍驻留菜单栏或系统托盘。无需重新打开主窗口，就能查看进度、暂停队列、切换限速或添加下载。
+传输在后台运行时，Rivu 仍驻留菜单栏或系统托盘。无需重新打开主窗口，就能暂停队列、切换限速或添加下载。
 
 <p align="center">
   <img src="docs/images/menu-bar.png" alt="Rivu 菜单栏面板，展示活动任务与快捷操作" width="360">
@@ -61,13 +61,13 @@ Rivu 支持 **macOS、Windows 和 Linux**，目前正在开发中。从 [GitHub 
 
 | 系统            | 发布产物                                 | 安装方式                                                         |
 | --------------- | ---------------------------------------- | ---------------------------------------------------------------- |
-| macOS 12+       | 通用 `.dmg`（Apple Silicon 和 Intel）    | 打开后将 **Rivu.app** 拖入**应用程序**。                         |
+| macOS 13+       | 通用 `.dmg`（Apple Silicon 和 Intel）    | 打开后将 **Rivu.app** 拖入**应用程序**。                         |
 | Windows 10 / 11 | x64 `Setup .exe`                         | 运行安装程序。                                                   |
 | Linux           | x64 `.deb`，或 `.tar.gz` 与 `install.sh` | 安装 DEB，或将压缩包与脚本下载到同一目录，运行 `sh install.sh`。 |
 
 当前 macOS 下载包尚未使用 Apple Developer ID 签名，也未经过 Apple 公证。首次打开被 macOS 拦截时，请参考[被 macOS 拦截时打开 Rivu](https://rivu.ntnyq.dev/zh/guide/getting-started.html#被-macos-拦截时打开-rivu)。新版发行构建支持从 GitHub Releases 获取签名更新，使用方式见[更新设置](https://rivu.ntnyq.dev/zh/guide/settings.html#更新)。
 
-项目在 `go.mod` 中固定 **MyGo v0.11.1** 及其 CLI 工具，无需单独安装 MyGo。
+项目在 `go.mod` 中固定 **MyGo v1.0.0-beta.14** 及其 CLI 工具，无需单独安装 MyGo。
 
 如果希望从源码构建，在当前系统上安装 Go 1.27.5 或更高版本后运行：
 

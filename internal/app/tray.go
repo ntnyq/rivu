@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/ntnyq/rivu/internal/session"
 	"github.com/ntnyq/rivu/locales"
@@ -123,7 +124,15 @@ func (a *application) togglePanel() {
 		a.panel.Close()
 		return
 	}
-	a.panel = mygo.NewFlyout(mygo.FlyoutOptions{Tray: a.tray, Placement: mygo.PlacementBottom, Gap: 4, Width: trayWidth, Height: presentTray(a.snapshot).height(), Focusable: true, Shadow: true, Popover: true, Content: ui.View(a.trayView)})
+	a.openPanel(true)
+}
+
+func (a *application) openPanel(focusable bool) {
+	a.panel = mygo.NewFlyout(mygo.FlyoutOptions{
+		Tray: a.tray, Placement: mygo.PlacementBottom, Gap: 4,
+		Width: trayWidth, Height: presentTray(a.snapshot).height(),
+		Focusable: focusable, Shadow: true, Popover: true, Content: ui.View(a.trayView),
+	})
 	a.panel.OnClosed(func() { a.panel = nil })
 }
 
@@ -133,52 +142,57 @@ func (a *application) closePanel() {
 	}
 }
 
-func (a *application) trayView(c *ui.Context) {
-	p := designTheme(c)
+func (a *application) trayView() { themedView(func() { a.panelRevision.observe(); a.renderTray() }) }
+func (a *application) renderTray() {
+	c := ui.Current()
+	p := designTheme()
 	preview := presentTray(a.snapshot)
-	c.Root().Background(ui.Transparent)
+	c.Root().Style(s.Background(s.Transparent))
 	// AppKit supplies the arrow and outer shape. Tint its material so desktop
 	// wallpaper does not swamp the UI through fully transparent content.
 	background := p.sidebar
-	if c.Vibrancy() {
+	if c.Vibrancy().Get() {
 		background = background.Alpha(.96)
 	}
-	ui.Column(c).Fill().Background(background).Padding(18, 16, 11, 16).Gap(0).Children(func() {
-		ui.Row(c).Height(17).Shrink(0).Children(func() {
-			ui.Text(c, "Rivu").FontSize(14).FontWeight(600)
-			ui.Spacer(c)
-			ui.Text(c, locales.TrayActiveCount(preview.active)).FontSize(10).TextColor(p.muted)
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(background), s.Padding(18, 16, 11, 16), s.Gap(0)).Children(func() {
+		ui.Row().Style(s.Height(17), s.NoShrink(true)).Children(func() {
+			ui.Text("Rivu").Style(s.FontSize(14), s.FontWeight(600))
+			ui.Spacer()
+			ui.Text(locales.TrayActiveCount(preview.active)).Style(s.FontSize(10), s.TextColor(p.muted))
 		})
-		ui.Row(c).Height(94).Shrink(0).Padding(22, 0, 19, 0).Gap(20).Children(func() {
+		ui.Row().Style(s.Height(94), s.NoShrink(true), s.Padding(22, 0, 19, 0), s.Gap(20)).Children(func() {
 			for i, v := range []struct {
 				label, icon string
 				value       float64
 			}{{locales.TransferDownload(), "arrow-down", a.snapshot.DownRate}, {locales.TransferUpload(), "arrow-up", a.snapshot.UpRate}} {
-				col := ui.Column(c).Width(154).Shrink(0).Gap(7)
+				col := ui.Column().Style(s.Width(154), s.NoShrink(true), s.Gap(7))
 				if i == 1 {
-					col.Padding(0, 0, 0, 19).BorderWidth(0, 0, 0, 1).BorderColor(p.line)
+					col.Style(s.Padding(0, 0, 0, 19), s.BorderWidth(0, 0, 0, 1), s.BorderColor(p.line))
 				}
 				col.Children(func() {
-					ui.Row(c).Gap(4).Children(func() { glyph(c, v.icon, 12, p.muted); ui.Text(c, v.label).FontSize(10).TextColor(p.muted) })
+					ui.Row().Style(s.Gap(4)).Children(func() {
+						glyph(v.icon, 12, p.muted)
+						ui.Text(v.label).Style(s.FontSize(10), s.TextColor(p.muted))
+					})
 					number, unit := rateParts(v.value)
-					ui.Row(c).Gap(4).AlignItems(ui.End).Children(func() {
-						ui.Text(c, number).FontSize(28).FontWeight(550)
-						ui.Text(c, unit).FontSize(11).TextColor(p.muted).Padding(0, 0, 4, 0)
+					ui.Row().Style(s.Gap(4), s.Align(s.End)).Children(func() {
+						ui.Text(number).Style(s.FontSize(28), s.FontWeight(550))
+						ui.Text(unit).Style(s.FontSize(11), s.TextColor(p.muted), s.Padding(0, 0, 4, 0))
 					})
 				})
 			}
 		})
-		ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
-			ui.Column(c).Gap(0).Children(func() {
+		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
+			ui.Column().Style(s.Gap(0)).Children(func() {
 				for _, t := range preview.tasks {
-					ui.Row(c).Key(t.ID).Height(trayRowHeight).Shrink(0).AlignItems(ui.Start).Padding(12, 0).Gap(8).BorderWidth(1, 0, 0, 0).BorderColor(p.line).Children(func() {
-						body := ui.Column(c).Grow(1).MinWidth(0).Gap(8).Focusable().Label(t.Source.Name)
+					ui.Row().Key(t.ID).Style(s.Height(trayRowHeight), s.NoShrink(true), s.Align(s.Start), s.Padding(12, 0), s.Gap(8), s.BorderColor(p.line), s.BorderWidth(1, 0, 0, 0)).Children(func() {
+						body := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(8)).Focusable().Label(t.Source.Name)
 						body.Children(func() {
-							ui.Text(c, t.Source.Name).FontSize(11).FontWeight(550).SingleLine()
-							progressTrack(c, progress(t), p.blue, p.track, 3)
-							ui.Row(c).Children(func() {
-								ui.Text(c, fmt.Sprintf("%s · %s", taskPercent(t), phaseLabel(t.Phase))).FontSize(10).TextColor(p.muted)
-								ui.Spacer(c)
+							ui.Text(t.Source.Name).Style(s.FontSize(11), s.FontWeight(550), s.SingleLine(true))
+							progressTrack(progress(t), p.blue, p.track, 3)
+							ui.Row().Children(func() {
+								ui.Textf("%s · %s", taskPercent(t), phaseLabel(t.Phase)).Style(s.FontSize(10), s.TextColor(p.muted))
+								ui.Spacer()
 								speed := "—"
 								if t.Run {
 									speed = rate(t.DownRate)
@@ -186,21 +200,21 @@ func (a *application) trayView(c *ui.Context) {
 										speed = "↑ " + rate(t.UpRate)
 									}
 								}
-								ui.Text(c, speed).FontSize(10).TextColor(p.muted)
+								ui.Text(speed).Style(s.FontSize(10), s.TextColor(p.muted))
 							})
 						})
-						if body.Clicked() {
+						body.OnClick(func() {
 							a.closePanel()
 							w := a.openWindow()
 							w.dispatch(func() { w.selectOnly(t.ID) })
-						}
+						})
 						kind, icon := session.CommandResume, "play"
 						if t.Run {
 							kind, icon = session.CommandPause, "pause"
 						}
-						if compactIconButton(c, icon, locales.TrayControl(t.ID), 23, 15, p.muted) {
+						compactIconButton(icon, locales.TrayControl(t.Source.Name), 23, 15, p.muted).OnClick(func() {
 							a.execute(session.Command{Kind: kind, IDs: []string{t.ID}})
-						}
+						})
 					})
 				}
 				if len(preview.tasks) == 0 {
@@ -208,58 +222,58 @@ func (a *application) trayView(c *ui.Context) {
 					if len(a.snapshot.Tasks) > 0 {
 						message = locales.TrayNoActive()
 					}
-					ui.Row(c).Height(trayEmptyHeight).Shrink(0).Justify(ui.Center).Children(func() {
-						ui.Text(c, message).FontSize(12).TextColor(p.muted).TextAlign(ui.Center)
+					ui.Row().Style(s.Height(trayEmptyHeight), s.NoShrink(true), s.Justify(s.Center)).Children(func() {
+						ui.Text(message).Style(s.FontSize(12), s.TextColor(p.muted), s.TextAlign(s.Center))
 					})
 				}
 				if preview.attention > 0 {
-					row := ui.Row(c).Height(trayAttentionHeight).Shrink(0).Padding(12, 0, 5, 0).Gap(5).Focusable().Label(locales.TrayViewAttention())
+					row := ui.Row().Style(s.Height(trayAttentionHeight), s.NoShrink(true), s.Padding(12, 0, 5, 0), s.Gap(5)).Focusable().Label(locales.TrayViewAttention())
 					row.Children(func() {
-						glyph(c, "alert", 13, p.orange)
-						ui.Text(c, locales.TrayAttentionCount(preview.attention)).FontSize(10).TextColor(p.orange)
+						glyph("alert", 13, p.orange)
+						ui.Text(locales.TrayAttentionCount(preview.attention)).Style(s.FontSize(10), s.TextColor(p.orange))
 					})
-					if row.Clicked() {
+					row.OnClick(func() {
 						a.closePanel()
 						w := a.openWindow()
 						w.dispatch(func() { w.filter = 5 })
-					}
+					})
 				}
 			})
 		})
-		ui.Row(c).Height(58).Shrink(0).Gap(8).Padding(15, 0, 13, 0).Children(func() {
+		ui.Row().Style(s.Height(58), s.NoShrink(true), s.Gap(8), s.Padding(15, 0, 13, 0)).Children(func() {
 			label, kind, icon := locales.TransferPauseAll(), session.CommandPauseAll, "pause"
 			if preview.hasBatch {
 				label, kind, icon = locales.TransferResumeBatch(), session.CommandResumeBatch, "play"
 			}
-			if actionButton(c, icon, label, false).FontSize(10).Height(30).Grow(1).Disabled(preview.active == 0 && !preview.hasBatch).Clicked() {
+			actionButton(icon, label, false).Style(s.FontSize(10), s.Height(30), s.Grow(1)).Disabled(preview.active == 0 && !preview.hasBatch).OnClick(func() {
 				a.execute(session.Command{Kind: kind})
-			}
-			limit := actionButton(c, "gauge", locales.TransferSpeedLimit(), false).FontSize(10).Height(30).Grow(1)
-			if a.snapshot.SlowMode {
-				limit.TextColor(p.blue).Background(p.soft)
-			}
-			if limit.Clicked() {
-				a.slowMode()
-			}
-		})
-		ui.Row(c).Height(34).Shrink(0).Gap(7).Padding(10, 0, 0, 0).BorderWidth(1, 0, 0, 0).BorderColor(p.line).Children(func() {
-			open := ui.Row(c).Grow(1).Gap(4).Focusable().Label(locales.TrayOpenWindow())
-			open.Children(func() {
-				ui.Text(c, locales.TrayOpenWindow()).FontSize(11).TextColor(p.blue)
-				ui.Text(c, shortcutHint(runtime.GOOS, "1")).FontSize(10).TextColor(p.muted)
 			})
-			if open.Clicked() {
+			limit := actionButton("gauge", locales.TransferSpeedLimit(), false).Style(s.FontSize(10), s.Height(30), s.Grow(1))
+			if a.snapshot.SlowMode {
+				limit.Style(s.TextColor(p.blue), s.Background(p.soft))
+			}
+			limit.OnClick(func() {
+				a.slowMode()
+			})
+		})
+		ui.Row().Style(s.Height(34), s.NoShrink(true), s.Gap(7), s.Padding(10, 0, 0, 0), s.BorderColor(p.line), s.BorderWidth(1, 0, 0, 0)).Children(func() {
+			open := ui.Row().Style(s.Grow(1), s.Gap(4)).Focusable().Label(locales.TrayOpenWindow())
+			open.Children(func() {
+				ui.Text(locales.TrayOpenWindow()).Style(s.FontSize(11), s.TextColor(p.blue))
+				ui.Text(shortcutHint(runtime.GOOS, "1")).Style(s.FontSize(10), s.TextColor(p.muted))
+			})
+			open.OnClick(func() {
 				a.closePanel()
 				a.openWindow()
-			}
-			if compactIconButton(c, "plus", locales.TransferAdd(), 25, 15, p.muted) {
+			})
+			compactIconButton("plus", locales.TransferAdd(), 25, 15, p.muted).OnClick(func() {
 				a.closePanel()
 				a.openAdd(nil)
-			}
-			if compactIconButton(c, "settings", locales.SettingsLabel(), 25, 15, p.muted) {
+			})
+			compactIconButton("settings", locales.SettingsLabel(), 25, 15, p.muted).OnClick(func() {
 				a.closePanel()
 				a.openSettings()
-			}
+			})
 		})
 	})
 }

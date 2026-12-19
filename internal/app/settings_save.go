@@ -111,7 +111,7 @@ func (w *settingsWindow) saveSettings() {
 		return locales.In(language).SettingsSaved(), nil
 	}, func() {
 		w.settings = w.store.Snapshot()
-		w.loginStatus = locales.SettingsLoginStatus(mygo.App.OpenAtLogin())
+		w.loginStatus = loginStatus()
 	})
 	if started && a != nil {
 		a.settingsSaving = true

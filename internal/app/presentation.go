@@ -60,7 +60,7 @@ func matches(t session.Task, filter int) bool {
 func (w *mainWindow) visible() []session.Task {
 	var out []session.Task
 	for _, t := range w.snapshot.Tasks {
-		if (w.tagFilter == "" || slices.Contains(t.Tags, w.tagFilter)) && matches(t, w.filter) && strings.Contains(strings.ToLower(t.Source.Name), strings.ToLower(w.search)) {
+		if (w.tagFilter == "" || slices.Contains(t.Tags, w.tagFilter)) && matches(t, w.filter) && strings.Contains(strings.ToLower(t.Source.Name), strings.ToLower(w.search.Get())) {
 			out = append(out, t)
 		}
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/egoist/mygo/i18n"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/ntnyq/rivu/internal/problem"
 	"github.com/ntnyq/rivu/internal/session"
@@ -44,25 +45,23 @@ func (w *mainWindow) chooseRelocation(id string) {
 		destination, err = w.desktop.PickFolder()
 		return locales.FilesFolderSelected(), err
 	}, func() {
-		w.relocateID, w.relocatePath, w.relocateOpen = id, destination, true
+		w.relocateID, w.relocatePath = id, destination
+		w.relocateOpen.Set(true)
 	})
 }
-func (w *mainWindow) relocationConfirmation(c *ui.Context) {
-	if !w.relocateOpen {
-		return
-	}
-	ui.DialogBase(c, &w.relocateOpen, func(_, panel ui.Element) {
-		panel.Width(460).Padding(24).Gap(12).Children(func() {
-			ui.Text(c, locales.RelocationConfirm()).Bold()
-			ui.Text(c, w.relocatePath).MaxLines(3)
-			ui.Text(c, locales.RelocationHint())
-			if ui.Button(c, locales.CommonCancel()).Clicked() {
-				w.relocateOpen = false
-			}
-			if ui.Button(c, locales.RelocationConfirm()).Clicked() {
+func (w *mainWindow) relocationConfirmation() {
+	ui.Dialog(w.relocateOpen, func(panel ui.Element) {
+		panel.Style(s.Width(460), s.Padding(24), s.Gap(12)).Children(func() {
+			ui.Text(locales.RelocationConfirm()).Style(s.FontWeight(s.Bold))
+			ui.Text(w.relocatePath).Style(s.MaxLines(3))
+			ui.Text(locales.RelocationHint())
+			ui.Button(locales.CommonCancel()).OnClick(func() {
+				w.relocateOpen.Set(false)
+			})
+			ui.Button(locales.RelocationConfirm()).OnClick(func() {
 				w.app.execute(session.Command{Kind: session.CommandRelocate, IDs: []string{w.relocateID}, Destination: w.relocatePath})
-				w.relocateOpen = false
-			}
+				w.relocateOpen.Set(false)
+			})
 		})
 	})
 }

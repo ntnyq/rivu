@@ -1,52 +1,54 @@
 package app
 
 import (
+	"runtime"
+
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/ntnyq/rivu/internal/session"
 	"github.com/ntnyq/rivu/locales"
 )
 
-func (w *mainWindow) confirmations(c *ui.Context) {
-	w.relocationConfirmation(c)
-	if w.removeOpen {
-		ui.DialogBase(c, &w.removeOpen, func(_, p ui.Element) {
-			p.Width(450).Padding(24).Gap(16).Children(func() {
-				ui.Text(c, locales.RemovalTitle(len(w.removeIDs))).FontSize(20).Bold()
-				ui.Text(c, locales.RemovalHint())
-				ui.Checkbox(c, &w.trashFiles, locales.RemovalTrashFiles())
-				ui.Row(c).Gap(10).Children(func() {
-					if actionButton(c, "x", locales.CommonCancel(), false).Clicked() {
-						w.removeOpen = false
-					}
-					if actionButton(c, "trash", locales.CommonRemove(), true).Clicked() {
-						w.app.execute(session.Command{Kind: session.CommandRemove, IDs: w.removeIDs, Trash: w.trashFiles})
-						w.removeOpen = false
-					}
+func (w *mainWindow) confirmations() {
+	w.relocationConfirmation()
+	ui.Dialog(w.removeOpen, func(p ui.Element) {
+		trashFiles := ui.NewSignal(false)
+		p.Style(s.Width(450), s.Padding(24), s.Gap(16)).Children(func() {
+			ui.Text(locales.RemovalTitle(len(w.removeIDs))).Style(s.FontSize(20), s.FontWeight(s.Bold))
+			trash := locales.FilesTrashName(runtime.GOOS)
+			ui.Text(locales.RemovalHint(trash))
+			ui.Checkbox(trashFiles, locales.RemovalTrashFiles(trash))
+			ui.Row().Style(s.Gap(10)).Children(func() {
+				actionButton("x", locales.CommonCancel(), false).OnClick(func() {
+					w.removeOpen.Set(false)
+				})
+				actionButton("trash", locales.CommonRemove(), true).OnClick(func() {
+					w.app.execute(session.Command{Kind: session.CommandRemove, IDs: w.removeIDs, Trash: trashFiles.Get()})
+					w.removeOpen.Set(false)
 				})
 			})
 		})
-	}
-	if w.quitConfirm {
-		ui.DialogBase(c, &w.quitConfirm, func(_, p ui.Element) {
-			p.Width(430).Padding(24).Gap(16).Children(func() {
-				title, confirm := locales.QuitTitle(), locales.QuitSaveAndQuit()
-				if w.quitRestart {
-					title = locales.UpdatesRestartRequired()
-					confirm = locales.UpdatesSaveAndRestart()
-				}
-				ui.Text(c, title).FontSize(20).Bold()
-				ui.Text(c, locales.QuitHint())
-				ui.Checkbox(c, &w.rememberQuit, locales.QuitDontAsk())
-				ui.Row(c).Gap(10).Children(func() {
-					if actionButton(c, "play", locales.QuitKeepDownloading(), false).Clicked() {
-						w.quitConfirm = false
-					}
-					if actionButton(c, "check", confirm, true).Clicked() {
-						w.quitConfirm = false
-						w.app.shutdown(w.quitRestart, w.rememberQuit)
-					}
+	})
+	ui.Dialog(w.quitConfirm, func(p ui.Element) {
+		rememberQuit := ui.NewSignal(false)
+		p.Style(s.Width(430), s.Padding(24), s.Gap(16)).Children(func() {
+			title, confirm := locales.QuitTitle(), locales.QuitSaveAndQuit()
+			if w.quitRestart {
+				title = locales.UpdatesRestartRequired()
+				confirm = locales.UpdatesSaveAndRestart()
+			}
+			ui.Text(title).Style(s.FontSize(20), s.FontWeight(s.Bold))
+			ui.Text(locales.QuitHint())
+			ui.Checkbox(rememberQuit, locales.QuitDontAsk())
+			ui.Row().Style(s.Gap(10)).Children(func() {
+				actionButton("play", locales.QuitKeepDownloading(), false).OnClick(func() {
+					w.quitConfirm.Set(false)
+				})
+				actionButton("check", confirm, true).OnClick(func() {
+					w.quitConfirm.Set(false)
+					w.app.shutdown(w.quitRestart, rememberQuit.Get())
 				})
 			})
 		})
-	}
+	})
 }

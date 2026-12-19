@@ -2,8 +2,10 @@ package app
 
 import (
 	"fmt"
+	"runtime"
 	"strconv"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/ntnyq/rivu/locales"
 )
@@ -29,163 +31,181 @@ func (w *settingsWindow) resetSettings() {
 	w.scheduleStart = fmt.Sprintf("%02d:%02d", s.ScheduleStart/60, s.ScheduleStart%60)
 	w.scheduleEnd = fmt.Sprintf("%02d:%02d", s.ScheduleEnd/60, s.ScheduleEnd%60)
 }
-func field(c *ui.Context, label string, v *string) {
-	ui.Column(c).Gap(5).Children(func() { ui.Text(c, label).FontSize(12); ui.TextInput(c, v).Label(label) })
+func field(label string, v *string) {
+	ui.Column().Style(style.Gap(5)).Children(func() { ui.Text(label).Style(style.FontSize(12)); ui.TextInput(draftSignal(v)).Label(label) })
 }
-func settingGroup(c *ui.Context, body func()) {
-	ui.Column(c).Padding(0, 14).Radius(9).Border(1, c.Theme().Border).Background(c.Theme().Surface).Children(body)
+func settingGroup(body func()) {
+	ui.Column().Style(style.Padding(0, 14), style.Radius(9), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Background(style.Palette.Surface)).Children(body)
 }
-func switchRow(c *ui.Context, title, caption string, value *bool, line bool, enabled bool) {
-	row := ui.Row(c).Key(title).Padding(15, 0).Gap(20)
+func (w *settingsWindow) switchRow(title, caption string, value *bool, line bool, enabled bool) {
+	row := ui.Row().Key(title).Style(style.Padding(15, 0), style.Gap(20))
 	if line {
-		row.BorderWidth(1, 0, 0, 0).BorderColor(c.Theme().Border)
+		row.Style(style.BorderWidth(1, 0, 0, 0), style.BorderColor(style.Palette.Border))
 	}
 	row.Children(func() {
-		ui.Column(c).Grow(1).MinWidth(0).Gap(5).Children(func() {
-			ui.Text(c, title).FontSize(12)
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(5)).Children(func() {
+			ui.Text(title).Style(style.FontSize(12))
 			if caption != "" {
-				ui.Text(c, caption).FontSize(10).TextColor(c.Theme().TextMuted)
+				ui.Text(caption).Style(style.FontSize(10), style.TextColor(style.Palette.TextMuted))
 			}
 		})
-		ui.Switch(c, value).Label(title).Disabled(!enabled).Size(29, 17)
+		signal := ui.NewSignal(*value)
+		ui.Watch(signal.Get, func(v, _ bool) {
+			if *value != v {
+				*value = v
+				w.refresh()
+			}
+		})
+		ui.Switch(signal, "").Label(title).Disabled(!enabled).Style(style.Width(29), style.Height(17))
 	})
 }
-func (w *settingsWindow) settingsView(c *ui.Context) {
-	p := designTheme(c)
-	c.Root().Background(p.alt)
+func (w *settingsWindow) settingsView() { w.settingsViewFor(runtime.GOOS) }
+func (w *settingsWindow) settingsViewFor(goos string) {
+	themedView(func() { w.observe(); w.renderSettings(goos) })
+}
+func (w *settingsWindow) renderSettings(goos string) {
+	c := ui.Current()
+	p := designTheme()
+	c.Root().Style(style.Background(p.alt))
 	labels := []string{locales.SettingsGeneral(), locales.SettingsDownloads(), locales.CommonConnections(), locales.SettingsNotifications(), locales.SettingsUpdates(), locales.SettingsAutomation()}
 	icons := []string{"settings", "download", "globe", "bell", "refresh", "settings"}
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Height(50).Shrink(0).Justify(ui.Center).Background(p.sidebar).BorderWidth(0, 0, 1, 0).BorderColor(p.line).DragWindow().Children(func() { ui.Text(c, locales.SettingsLabel()).FontSize(13).Bold() })
-		ui.Row(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
-			ui.Column(c).Width(168).Shrink(0).Padding(18, 10).Gap(3).Background(p.sidebar).BorderWidth(0, 1, 0, 0).BorderColor(p.line).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.Row().Style(style.Height(50), style.NoShrink(true), style.Justify(style.Center), style.Background(p.sidebar), style.BorderColor(p.line), style.BorderWidth(0, 0, 1, 0)).DragWindow().Children(func() { ui.Text(locales.SettingsLabel()).Style(style.FontSize(13), style.FontWeight(style.Bold)) })
+		ui.Row().Style(style.Grow(1), style.MinHeight(0), style.Align(style.Stretch)).Children(func() {
+			ui.Column().Style(style.Width(168), style.NoShrink(true), style.Padding(18, 10), style.Gap(3), style.Background(p.sidebar), style.BorderColor(p.line), style.BorderWidth(0, 1, 0, 0)).Children(func() {
 				for i, label := range labels {
 					selected := i == w.settingsTab
 					ink, ic := p.text, p.blue
-					row := navigationButton(c, label, selected, p).Height(37)
+					row := navigationButton(label, selected, p).Style(style.Height(37))
 					if selected {
-						ink = ui.Hex("#ffffff")
+						ink = style.Hex("#ffffff")
 						ic = ink
 					}
-					row.Children(func() { glyph(c, icons[i], 17, ic); ui.Text(c, label).FontSize(12).TextColor(ink) })
-					if row.Clicked() {
+					row.Children(func() {
+						glyph(icons[i], 17, ic)
+						ui.Text(label).Style(style.FontSize(12), style.TextColor(ink))
+					})
+					row.OnClick(func() {
 						w.settingsTab = i
-					}
+						w.refresh()
+					})
 				}
 			})
-			ui.Column(c).Grow(1).MinWidth(0).Padding(27, 29, 16, 29).Gap(20).Children(func() {
-				ui.Text(c, labels[w.settingsTab]).FontSize(19).Bold()
-				ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
-					ui.Column(c).Gap(17).Children(func() {
+			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Padding(27, 29, 16, 29), style.Gap(20)).Children(func() {
+				ui.Text(labels[w.settingsTab]).Style(style.FontSize(19), style.FontWeight(style.Bold))
+				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
+					ui.Column().Style(style.Gap(17)).Children(func() {
 						switch w.settingsTab {
 						case 0:
-							settingGroup(c, func() {
-								ui.Row(c).Padding(15, 0).Children(func() {
-									ui.Text(c, locales.SettingsAppearance()).FontSize(12)
-									ui.Spacer(c)
+							settingGroup(func() {
+								ui.Row().Style(style.Padding(15, 0)).Children(func() {
+									ui.Text(locales.SettingsAppearance()).Style(style.FontSize(12))
+									ui.Spacer()
 									labels := map[string]string{"system": locales.CommonFollowSystem(), "light": locales.SettingsThemeLight(), "dark": locales.SettingsThemeDark()}
-									menuControl(c, locales.SettingsAppearance(), labels[w.settings.Theme]).Width(145).Menu(func(m *ui.Menu) {
+									menuControl(locales.SettingsAppearance(), labels[w.settings.Theme]).Style(style.Width(145)).Menu(func(m *ui.Menu) {
 										for _, v := range []string{"system", "light", "dark"} {
-											if m.Item(labels[v]).Checked(w.settings.Theme == v).Chosen() {
+											m.Item(labels[v]).Checked(w.settings.Theme == v).OnClick(func() {
 												w.settings.Theme = v
-											}
+												w.refresh()
+											})
 										}
 									})
 								})
-								ui.Row(c).Padding(15, 0).BorderWidth(1, 0, 0, 0).BorderColor(p.line).Children(func() {
-									ui.Text(c, locales.SettingsLanguage()).FontSize(12)
-									ui.Spacer(c)
-									menuControl(c, locales.SettingsLanguageLabel(), languageName(w.settings.Language)).Width(145).Menu(func(m *ui.Menu) {
+								ui.Row().Style(style.Padding(15, 0), style.BorderColor(p.line), style.BorderWidth(1, 0, 0, 0)).Children(func() {
+									ui.Text(locales.SettingsLanguage()).Style(style.FontSize(12))
+									ui.Spacer()
+									menuControl(locales.SettingsLanguageLabel(), languageName(w.settings.Language)).Style(style.Width(145)).Menu(func(m *ui.Menu) {
 										for _, code := range append([]string{"system"}, locales.Catalog.Languages()...) {
-											if m.Item(languageName(code)).Checked(w.settings.Language == code).Chosen() {
+											m.Item(languageName(code)).Checked(w.settings.Language == code).OnClick(func() {
 												w.settings.Language = code
-											}
+												w.refresh()
+											})
 										}
 									})
 								})
-								switchRow(c, locales.SettingsTray(), locales.SettingsTrayHint(), &w.settings.Tray, true, true)
+								w.switchRow(locales.SettingsTray(goos), locales.SettingsTrayHint(goos), &w.settings.Tray, true, true)
 							})
-							settingGroup(c, func() {
-								switchRow(c, locales.SettingsLoginEnable(), "", &w.settings.Login, false, true)
-								switchRow(c, locales.SettingsLoginBackground(), locales.SettingsLoginBackgroundHint(), &w.settings.BackgroundLogin, true, w.settings.Login)
-								switchRow(c, locales.SettingsRestore(), locales.SettingsRestoreHint(), &w.settings.Restore, true, true)
+							settingGroup(func() {
+								w.switchRow(locales.SettingsLoginEnable(), "", &w.settings.Login, false, true)
+								w.switchRow(locales.SettingsLoginBackground(), locales.SettingsLoginBackgroundHint(goos), &w.settings.BackgroundLogin, true, w.settings.Login && canRunInBackground(goos, w.settings.Tray))
+								w.switchRow(locales.SettingsRestore(), locales.SettingsRestoreHint(), &w.settings.Restore, true, true)
 							})
-							settingGroup(c, func() {
-								switchRow(c, locales.SettingsConfirmQuit(), locales.SettingsConfirmQuitHint(), &w.settings.ConfirmQuit, false, true)
+							settingGroup(func() {
+								w.switchRow(locales.SettingsConfirmQuit(), locales.SettingsConfirmQuitHint(), &w.settings.ConfirmQuit, false, true)
 							})
-							ui.Text(c, locales.SettingsLanguageHint()).FontSize(11).TextColor(p.muted)
-							ui.Text(c, locales.SettingsBackgroundHint()).FontSize(11).TextColor(p.muted)
+							ui.Text(locales.SettingsLanguageHint()).Style(style.FontSize(11), style.TextColor(p.muted))
+							ui.Text(locales.SettingsBackgroundHint(goos)).Style(style.FontSize(11), style.TextColor(p.muted))
 							if w.loginStatus != "" {
-								ui.Text(c, w.loginStatus).FontSize(10).TextColor(p.muted)
+								ui.Text(w.loginStatus+" · "+locales.SettingsStartupHint(goos)).Style(style.FontSize(10), style.TextColor(p.muted))
 							}
 
 						case 1:
-							settingGroup(c, func() {
-								ui.Column(c).Padding(15, 0).Gap(10).Children(func() {
-									ui.Text(c, locales.SettingsDestination()).FontSize(12)
-									ui.Row(c).Gap(8).Children(func() {
-										ui.TextInput(c, &w.destination).Label(locales.SettingsDestinationLabel()).FontSize(11).Grow(1).MinWidth(0)
-										if actionButton(c, "folder", locales.CommonChoose(), false).FontSize(11).Clicked() {
+							settingGroup(func() {
+								ui.Column().Style(style.Padding(15, 0), style.Gap(10)).Children(func() {
+									ui.Text(locales.SettingsDestination()).Style(style.FontSize(12))
+									ui.Row().Style(style.Gap(8)).Children(func() {
+										ui.TextInput(draftSignal(&w.destination)).Label(locales.SettingsDestinationLabel()).Style(style.FontSize(11), style.Grow(1), style.MinWidth(0))
+										actionButton("folder", locales.CommonChoose(), false).Style(style.FontSize(11)).OnClick(func() {
 											w.pickFolder()
-										}
+										})
 									})
 								})
-								settingField(c, locales.SettingsConcurrency(), &w.concurrent, true)
-								seedingControl(c, &w.seedMode)
+								settingField(locales.SettingsConcurrency(), &w.concurrent, true)
+								w.seedingControl(&w.seedMode)
 								if w.seedMode == 1 {
-									settingField(c, locales.SettingsSeedRatio(), &w.seedRatio, true)
+									settingField(locales.SettingsSeedRatio(), &w.seedRatio, true)
 								}
-								settingField(c, locales.SettingsSeedHours(), &w.seedHours, true)
+								settingField(locales.SettingsSeedHours(), &w.seedHours, true)
 							})
-							settingGroup(c, func() {
-								bandwidthField(c, locales.SettingsDownloadLimit(), &w.downloadLimit, false)
-								bandwidthField(c, locales.SettingsUploadLimit(), &w.uploadLimit, true)
-								bandwidthField(c, locales.SettingsTemporaryDownloadLimit(), &w.slowDownload, true)
-								bandwidthField(c, locales.SettingsTemporaryUploadLimit(), &w.slowUpload, true)
+							settingGroup(func() {
+								w.bandwidthField(locales.SettingsDownloadLimit(), &w.downloadLimit, false)
+								w.bandwidthField(locales.SettingsUploadLimit(), &w.uploadLimit, true)
+								w.bandwidthField(locales.SettingsTemporaryDownloadLimit(), &w.slowDownload, true)
+								w.bandwidthField(locales.SettingsTemporaryUploadLimit(), &w.slowUpload, true)
 							})
-							ui.Text(c, locales.SettingsBandwidthHint()).FontSize(10).TextColor(p.muted)
+							ui.Text(locales.SettingsBandwidthHint()).Style(style.FontSize(10), style.TextColor(p.muted))
 
 						case 2:
-							settingGroup(c, func() {
-								ui.Column(c).Padding(15, 0).Gap(10).Children(func() { field(c, locales.SettingsListenPort(), &w.listenPort) })
-								switchRow(c, locales.SettingsDht(), locales.SettingsPublicOnly(), &w.settings.DHT, true, true)
-								switchRow(c, locales.SettingsPex(), locales.SettingsPublicOnly(), &w.settings.PEX, true, true)
-								switchRow(c, locales.SettingsPeerProxyFallback(), locales.SettingsPeerProxyFallbackHint(), &w.settings.PeerProxyFallback, true, true)
+							settingGroup(func() {
+								ui.Column().Style(style.Padding(15, 0), style.Gap(10)).Children(func() { field(locales.SettingsListenPort(), &w.listenPort) })
+								w.switchRow(locales.SettingsDht(), locales.SettingsPublicOnly(), &w.settings.DHT, true, true)
+								w.switchRow(locales.SettingsPex(), locales.SettingsPublicOnly(), &w.settings.PEX, true, true)
+								w.switchRow(locales.SettingsPeerProxyFallback(), locales.SettingsPeerProxyFallbackHint(), &w.settings.PeerProxyFallback, true, true)
 							})
-							ui.Text(c, locales.SettingsConnectionsHint()).FontSize(11).TextColor(p.muted)
+							ui.Text(locales.SettingsConnectionsHint()).Style(style.FontSize(11), style.TextColor(p.muted))
 						case 3:
-							settingGroup(c, func() {
-								switchRow(c, locales.SettingsNotifyComplete(), locales.SettingsNotifyCompleteHint(), &w.settings.NotifyComplete, false, true)
-								switchRow(c, locales.SettingsNotifyError(), locales.SettingsNotifyErrorHint(), &w.settings.NotifyError, true, true)
+							settingGroup(func() {
+								w.switchRow(locales.SettingsNotifyComplete(), locales.SettingsNotifyCompleteHint(), &w.settings.NotifyComplete, false, true)
+								w.switchRow(locales.SettingsNotifyError(), locales.SettingsNotifyErrorHint(), &w.settings.NotifyError, true, true)
 							})
-							ui.Text(c, locales.SettingsNotificationsHint()).FontSize(11).TextColor(p.muted)
+							ui.Text(locales.SettingsNotificationsHint(goos)).Style(style.FontSize(11), style.TextColor(p.muted))
 
 						case 4:
-							w.updateSettingsView(c, p)
+							w.updateSettingsView(p)
 						case 5:
-							w.automationView(c)
+							w.automationView()
 
 						}
 					})
 				})
-				ui.Row(c).Gap(12).Children(func() {
-					ui.Text(c, w.status).FontSize(10).TextColor(p.muted).Grow(1).MinWidth(0).MaxLines(2)
-					if actionButton(c, "check", locales.SettingsSave(), true).FontSize(12).Disabled(w.task.Running()).Clicked() {
+				ui.Row().Style(style.Gap(12)).Children(func() {
+					ui.Text(w.status).Style(style.FontSize(10), style.TextColor(p.muted), style.Grow(1), style.MinWidth(0), style.MaxLines(2))
+					actionButton("check", locales.SettingsSave(), true).Style(style.FontSize(12)).Disabled(w.task.Running()).OnClick(func() {
 						w.saveSettings()
-					}
+					})
 				})
 			})
 		})
 	})
 }
-func settingField(c *ui.Context, label string, value *string, line bool) {
-	row := ui.Row(c).Padding(12, 0).Gap(10)
+func settingField(label string, value *string, line bool) {
+	row := ui.Row().Style(style.Padding(12, 0), style.Gap(10))
 	if line {
-		row.BorderWidth(1, 0, 0, 0).BorderColor(c.Theme().Border)
+		row.Style(style.BorderWidth(1, 0, 0, 0), style.BorderColor(style.Palette.Border))
 	}
 	row.Children(func() {
-		ui.Text(c, label).FontSize(12)
-		ui.Spacer(c)
-		ui.TextInput(c, value).Label(label).Width(145).FontSize(11)
+		ui.Text(label).Style(style.FontSize(12))
+		ui.Spacer()
+		ui.TextInput(draftSignal(value)).Label(label).Style(style.Width(145), style.FontSize(11))
 	})
 }

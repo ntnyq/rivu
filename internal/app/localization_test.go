@@ -60,24 +60,24 @@ func TestLocalizedSurfaces(t *testing.T) {
 			progress := bytes(1024) + " / " + bytes(2048)
 			for _, surface := range []struct {
 				name          string
-				view          func(*ui.Context)
+				view          func()
 				width, height int
 				label         string
 			}{
 				{"main", w.view, 1180, 760, locales.FilterAll()},
 				{"main-minimum", w.view, 880, 560, locales.FilterAll()},
-				{"settings", func(c *ui.Context) { settings.settingsTab = 0; settings.settingsView(c) }, 750, 630, locales.SettingsLanguageLabel()},
-				{"settings-minimum", func(c *ui.Context) { settings.settingsTab = 0; settings.settingsView(c) }, 640, 520, locales.SettingsLanguageLabel()},
-				{"settings-updates", func(c *ui.Context) { settings.settingsTab = 4; settings.settingsView(c) }, 750, 630, locales.CommonFeedback()},
-				{"settings-updates-minimum", func(c *ui.Context) { settings.settingsTab = 4; settings.settingsView(c) }, 640, 520, locales.CommonFeedback()},
-				{"update-progress", func(c *ui.Context) {
-					update.render(c, updater.Snapshot{State: "installing", Downloaded: 1024, Total: 2048})
+				{"settings", func() { settings.settingsTab = 0; settings.settingsView() }, 750, 630, locales.SettingsLanguageLabel()},
+				{"settings-minimum", func() { settings.settingsTab = 0; settings.settingsView() }, 640, 520, locales.SettingsLanguageLabel()},
+				{"settings-updates", func() { settings.settingsTab = 4; settings.settingsView() }, 750, 630, locales.CommonFeedback()},
+				{"settings-updates-minimum", func() { settings.settingsTab = 4; settings.settingsView() }, 640, 520, locales.CommonFeedback()},
+				{"update-progress", func() {
+					update.render(updater.Snapshot{State: "installing", Downloaded: 1024, Total: 2048})
 				}, 460, 265, progress},
-				{"update-restart", func(c *ui.Context) { update.render(c, updater.Snapshot{State: "restartRequired"}) }, 460, 265, locales.UpdatesSaveAndRestart()},
+				{"update-restart", func() { update.render(updater.Snapshot{State: "restartRequired"}) }, 460, 265, locales.UpdatesSaveAndRestart()},
 				{"add", add.view, 550, 660, locales.TransferAdd()},
 				{"tray", app.trayView, trayWidth, presentTray(app.snapshot).height(), locales.TrayOpenWindow()},
 			} {
-				tt := ui.NewTester(surface.view, surface.width, surface.height)
+				tt := ui.NewTester(surface.view, float32(surface.width), float32(surface.height))
 				tt.SetLocale(code)
 				tt.Frame()
 				if tt.HasText("Translation unavailable") {
@@ -135,6 +135,7 @@ func TestLocalizedSurfaces(t *testing.T) {
 			}
 			tt := ui.NewTester(w.view, 1180, 760)
 			tt.SetLocale(code)
+			defer tt.SetLocale("")
 			tt.Frame()
 			if err := tt.Click(locales.PhasePaused()); err != nil {
 				t.Fatal(err)
@@ -153,6 +154,7 @@ func TestLanguageChangeRefreshesExistingViews(t *testing.T) {
 	w := newWindow(store)
 	tt := ui.NewTester(w.view, 1180, 760)
 	tt.SetLocale("zh-Hans")
+	defer tt.SetLocale("")
 	tt.Frame()
 	if !tt.HasText("全部任务") {
 		t.Fatal("initial language")

@@ -4,7 +4,7 @@ Rivu accepts `.torrent` files and magnet links, including v1, v2-only, and hybri
 
 ## Open a torrent
 
-Choose **Add Download** (**⌘N**), use **Open Torrent** (**⌘O**), or drag a torrent file into the main window. Rivu can also handle torrent files and magnet links opened with the app.
+Choose **Add Download** (**⌘N** on macOS or **Ctrl+N** on Windows and Linux), use **Open Torrent** (**⌘O** on macOS or **Ctrl+O** on Windows and Linux), or drag a torrent file into the main window. Rivu can also handle torrent files and magnet links opened with the app.
 
 Choose a destination, select **Read and Review**, and check the contents before adding the task. Add tags in the review sheet if you want to organize the transfer immediately.
 
@@ -38,6 +38,6 @@ For a new download, use a destination without conflicting payload files. To cont
 2. Enable **Adopt and verify existing files**.
 3. Review and add the task.
 
-When the task runs, Rivu checks the data and downloads missing or damaged pieces. Adopted files are retained when you remove the task and cannot be moved to Trash through Rivu.
+When the task runs, Rivu checks the data and downloads missing or damaged pieces. Adopted files are retained when you remove the task and cannot be moved to Trash or the Recycle Bin through Rivu.
 
 To point an existing task to another directory, use [Change Location](troubleshooting.md#the-download-directory-has-changed). That command updates the task's location; it does not move files for you.

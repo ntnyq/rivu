@@ -16,6 +16,7 @@
 
 ## 平台策略
 
+- 五种语言的文件定位、托盘、通知、登录和移除文案使用 ICU 选择规则。任务菜单和详情面板在 macOS 上使用访达，在 Windows 上使用文件资源管理器，在 Linux 上使用默认文件管理器。
 - Windows/Linux 在文件菜单中提供设置、关于和退出，快捷键提示使用 Control。保存托盘偏好后会立即生效，无需同时切换语言；macOS 保留现有应用菜单和 Command 提示。
 - 传输代理由 `internal/netproxy` 读取环境变量和 Windows 系统设置。HTTP Tracker 和 TCP 节点在新连接时解析路由，无需重启。TCP 使用 CONNECT 或 SOCKS5，DHT／UDP Tracker 保留系统路由。本地代理 swarm 测试覆盖节点发现和完整文件传输。Windows 实机的系统代理／TUN 切换及代理服务商的 BT 策略仍需验收。
 - 新默认下载目录读取 Windows Known Folders 或 Linux XDG 用户目录，已保存的目录保持不变。导入预览和监控文件夹导入仅在下载父目录已存在时，自动创建当前或旧版 Rivu 默认目录；不会重建缺失的父目录或重定向卷。

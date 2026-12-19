@@ -4,7 +4,7 @@ If Rivu opens but a transfer fails, start with the task's error message and the 
 
 ## macOS blocks Rivu from opening
 
-Current macOS downloads do not have Apple Developer ID signing or Apple notarization. If macOS cannot verify the developer or check the app for malicious software, follow [Open Rivu when macOS blocks it](getting-started.md#open-rivu-when-macos-blocks-it) after confirming the download's source. The guide covers **Open Anyway** on macOS 13 or later and the corresponding macOS 12 settings.
+Current macOS downloads do not have Apple Developer ID signing or Apple notarization. If macOS cannot verify the developer or check the app for malicious software, follow [Open Rivu when macOS blocks it](getting-started.md#open-rivu-when-macos-blocks-it) after confirming the download's source.
 
 If the verification alert offers only **Move to Trash** and **Done**, click **Done** to keep Rivu. Then go to **System Settings → Privacy & Security**, scroll to **Security**, and click **Open Anyway** beside the message about Rivu. Authenticate if prompted, then click **Open** in the confirmation dialog.
 
@@ -45,7 +45,7 @@ Change Location does not move files from the previous directory. Data at the new
 
 **Resume Paused Batch** restores the latest batch pause. It preserves tasks you had already paused individually. Resume those tasks using their own controls. Scheduled speed limits do not resume paused tasks either.
 
-## Moving files to Trash failed
+## Moving files to Trash or the Recycle Bin failed
 
 Check that the destination disk is available and writable, then follow the reported error. Rivu records completed removal steps and does not replace a failed Trash operation with permanent deletion. Adopted files cannot be moved to Trash through the task.
 

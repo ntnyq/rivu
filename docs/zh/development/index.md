@@ -4,9 +4,9 @@
 
 ## 环境与依赖
 
-原生应用支持在 macOS、Windows 和 Linux 上使用 Go 1.27.5 或更高版本开发。MyGo 及其 CLI 工具由 `go.mod` 固定，无需 Node.js 包管理器即可构建应用。发布包面向 macOS（Apple Silicon 与 Intel）、Windows x64 和 Linux x64。Linux 原生窗口需要 GTK 3，托盘集成需要 AppIndicator。Windows 未安装 Make 时可直接使用 `go run .` 和 `go tool mygo build`。平台验证与当前限制见[桌面验收](desktop.md)。
+原生应用支持在 macOS、Windows 和 Linux 上使用 Go 1.27.5 或更高版本开发。MyGo 及其 CLI 工具由 `go.mod` 固定，无需 Node.js 包管理器即可构建应用。发布包面向 macOS（Apple Silicon 与 Intel）、Windows x64 和 Linux x64。Linux 原生窗口需要 GTK 4.14 或更高版本，托盘图标需要支持 StatusNotifierItem 的桌面面板。Windows 未安装 Make 时可直接使用 `go run .` 和 `go tool mygo build`。平台验证与当前限制见[桌面验收](desktop.md)。
 
-当前 `go.mod` 固定 MyGo v0.11.1，以及 anacrolix/torrent v1.66.0。DHT 依赖使用 dht/v2 v2.25.0 正式版。
+当前 `go.mod` 固定 MyGo v1.0.0-beta.14，以及 anacrolix/torrent v1.66.2。DHT 依赖使用 dht/v2 v2.25.0 正式版。
 
 以下命令均从仓库根目录运行。
 

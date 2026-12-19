@@ -64,6 +64,12 @@ func (a *application) menu() *mygo.Menu {
 	return mygo.NewMenu(a.menuItems(runtime.GOOS))
 }
 func (a *application) menuItems(goos string) []*mygo.MenuItem {
+	windowItems := []*mygo.MenuItem{{Role: mygo.RoleMinimize, Label: locales.MenuMinimize()}}
+	if goos == "darwin" {
+		windowItems = append(windowItems, &mygo.MenuItem{Role: mygo.RoleZoom, Label: locales.MenuZoom()}, &mygo.MenuItem{Role: mygo.RoleFront, Label: locales.MenuBringToFront()})
+	} else {
+		windowItems = append(windowItems, &mygo.MenuItem{Role: mygo.RoleZoom, Label: locales.MenuMaximizeRestore()})
+	}
 	items := []*mygo.MenuItem{
 		{Role: mygo.RoleAppMenu, Submenu: []*mygo.MenuItem{{Role: mygo.RoleAbout, Label: locales.MenuAbout()}, a.menuItem("settings"), mygo.Separator(), {Role: mygo.RoleServices, Label: locales.MenuServices()}, mygo.Separator(), {Role: mygo.RoleHide, Label: locales.MenuHide()}, {Role: mygo.RoleHideOthers, Label: locales.MenuHideOthers()}, {Role: mygo.RoleUnhide, Label: locales.MenuShowAll()}, mygo.Separator(), a.menuItem("quit")}},
 		{Label: locales.MenuFile(), Submenu: []*mygo.MenuItem{a.menuItem("add"), a.menuItem("open"), a.menuItem("reload"), mygo.Separator(), {Role: mygo.RoleClose, Label: locales.MenuCloseWindow()}}},
@@ -71,9 +77,9 @@ func (a *application) menuItems(goos string) []*mygo.MenuItem {
 		{Label: locales.MenuTransfers(), Submenu: []*mygo.MenuItem{a.menuItem("pauseAll"), a.menuItem("resumeBatch"), a.menuItem("slow")}},
 		{Label: locales.MenuView(), Submenu: []*mygo.MenuItem{a.menuItem("main"), {Label: locales.MenuCommandPalette(), Accelerator: "CmdOrCtrl+K", Click: func(*mygo.MenuItem, *mygo.Window) {
 			w := a.openWindow()
-			w.dispatch(func() { w.commandPalette.Open = true })
+			w.dispatch(func() { w.commandPalette.Open.Set(true) })
 		}}, {Role: mygo.RoleToggleFullScreen, Label: locales.MenuFullScreen()}}},
-		{Role: mygo.RoleWindowMenu, Label: locales.MenuWindow(), Submenu: []*mygo.MenuItem{{Role: mygo.RoleMinimize, Label: locales.MenuMinimize()}, {Role: mygo.RoleZoom, Label: locales.MenuZoom()}, {Role: mygo.RoleFront, Label: locales.MenuBringToFront()}}},
+		{Role: mygo.RoleWindowMenu, Label: locales.MenuWindow(), Submenu: windowItems},
 	}
 	if goos != "darwin" {
 		// RoleAppMenu and RoleAbout are macOS-only and hidden by MyGo elsewhere.

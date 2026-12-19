@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -23,10 +24,11 @@ func must(err error) {
 func render(data []byte, size int) []byte {
 	svg, err := ui.ParseSVG(data)
 	must(err)
-	tt := ui.NewTester(func(c *ui.Context) {
-		c.Root().Background(ui.Transparent)
-		ui.Image(c, svg).Size(float32(size), float32(size))
-	}, size, size)
+	tt := ui.NewTester(func() {
+		c := ui.Current()
+		c.Root().Style(s.Background(s.Transparent))
+		ui.Image(svg).Style(s.Width(float32(size)), s.Height(float32(size)))
+	}, float32(size), float32(size))
 	tt.Frame()
 	var b bytes.Buffer
 	must(png.Encode(&b, tt.Image()))

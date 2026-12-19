@@ -53,12 +53,12 @@ func TestFilterSelectionAndEmptyState(t *testing.T) {
 	if w.filter != 4 || len(w.visible()) != 1 {
 		t.Fatal("filter failed")
 	}
-	w.search = "not found"
+	w.search.Set("not found")
 	tt.Frame()
 	if !tt.HasText("没有匹配的任务") {
 		t.Fatal("missing empty state")
 	}
-	w.search = ""
+	w.search.Set("")
 	w.selectOnly("3")
 	if len(w.ids()) != 1 {
 		t.Fatal("selection failed")
@@ -75,12 +75,13 @@ func TestStatusBarAnnouncesChanges(t *testing.T) {
 	tt.Frame()
 	tt.UseScreenReader()
 
-	w.status = "Transfer paused"
+	w.report("Transfer paused", nil)
 	tt.Frame()
 	if got := tt.Announcements(); !slices.Equal(got, []string{w.status}) {
 		t.Fatalf("announcements = %q, want %q", got, w.status)
 	}
 	w.snapshot.DownRate = 120000
+	w.refresh()
 	tt.Frame()
 	if got := tt.Announcements(); len(got) != 0 {
 		t.Fatalf("speed change repeated the announcement: %q", got)
@@ -98,7 +99,7 @@ func TestDroppedFilesJoinPendingFIFO(t *testing.T) {
 	tt := ui.NewTester(w.view, 1180, 760)
 	tt.Frame()
 	f.a.receive([]string{"B.torrent"}) // Deferred delivery is waiting for its UI turn.
-	if !tt.DropFiles(250, 100, "C.torrent", "D.torrent") {
+	if !tt.DropFiles(ui.Point{X: 250, Y: 100}, "C.torrent", "D.torrent") {
 		t.Fatal("main view did not accept the dropped files")
 	}
 	tt.Frame()
@@ -125,7 +126,7 @@ func TestDetailsRequireSelection(t *testing.T) {
 	}
 	for _, width := range []int{880, 1180} {
 		w := newWindow(store)
-		tt := ui.NewTester(w.view, width, 760)
+		tt := ui.NewTester(w.view, float32(width), 760)
 		tt.Frame()
 		if w.inspector || tt.HasText(locales.TransferSelectHint()) {
 			t.Fatal("details opened without a selection")
@@ -139,6 +140,7 @@ func TestDetailsRequireSelection(t *testing.T) {
 		}
 		w.snapshot = fixtureSnapshot()
 		w.selectOnly("1")
+		w.refresh()
 		tt.Frame()
 		if tt.HasText(locales.TransferOverview()) {
 			t.Fatal("selection opened details before they were requested")
@@ -151,6 +153,7 @@ func TestDetailsRequireSelection(t *testing.T) {
 			t.Fatal("selected task details did not open")
 		}
 		w.snapshot = session.Snapshot{}
+		w.refresh()
 		tt.Frame()
 		if tt.HasText(locales.TransferOverview()) || tt.HasText(locales.TransferSelectHint()) {
 			t.Fatal("details remained visible after the selected task was removed")
@@ -185,6 +188,7 @@ func TestConnectionsShowsPeerProxyFailure(t *testing.T) {
 		}
 	}
 	w.snapshot.PeerProxy.FallbackFailed = ""
+	w.refresh()
 	tester.Frame()
 	if !tester.HasText("已通过系统网络建立连接") {
 		t.Fatal("missing successful system route")
@@ -210,7 +214,7 @@ func TestViewSnapshots(t *testing.T) {
 				if size[0] < 1060 {
 					w.inspector = false
 				}
-				tt := ui.NewTester(w.view, size[0], size[1])
+				tt := ui.NewTester(w.view, float32(size[0]), float32(size[1]))
 				if state != "fullscreen" {
 					tt.SetTitleBar(ui.TitleBar{Height: 38, Left: 104})
 				}
@@ -263,19 +267,19 @@ func TestAuxiliaryViewSnapshots(t *testing.T) {
 	for _, dark := range []bool{false, true} {
 		for _, v := range []struct {
 			name          string
-			view          func(*ui.Context)
+			view          func()
 			width, height int
 		}{
-			{"settings-general", func(c *ui.Context) { settings.settingsTab = 0; settings.settingsView(c) }, 750, 630},
-			{"settings-updates", func(c *ui.Context) { settings.settingsTab = 4; settings.settingsView(c) }, 750, 630},
-			{"settings-downloads", func(c *ui.Context) { settings.settingsTab = 1; settings.settingsView(c) }, 750, 630},
-			{"settings-automation", func(c *ui.Context) { settings.settingsTab = 5; settings.settingsView(c) }, 750, 630},
+			{"settings-general", func() { settings.settingsTab = 0; settings.settingsView() }, 750, 630},
+			{"settings-updates", func() { settings.settingsTab = 4; settings.settingsView() }, 750, 630},
+			{"settings-downloads", func() { settings.settingsTab = 1; settings.settingsView() }, 750, 630},
+			{"settings-automation", func() { settings.settingsTab = 5; settings.settingsView() }, 750, 630},
 			{"add-download", add.view, 550, 660},
 			{"menu-bar", app.trayView, trayWidth, presentTray(app.snapshot).height()},
 			{"menu-bar-empty", emptyApp.trayView, trayWidth, presentTray(emptyApp.snapshot).height()},
-			{"menu-bar-material", func(c *ui.Context) { app.trayView(c) }, trayWidth, presentTray(app.snapshot).height()},
+			{"menu-bar-material", func() { app.trayView() }, trayWidth, presentTray(app.snapshot).height()},
 		} {
-			tt := ui.NewTester(v.view, v.width, v.height)
+			tt := ui.NewTester(v.view, float32(v.width), float32(v.height))
 			tt.SetDark(dark)
 			if v.name == "menu-bar-material" {
 				tt.SetVibrancy(true)
@@ -309,7 +313,7 @@ func TestTrayLayoutAndMaterial(t *testing.T) {
 		for _, snapshot := range []session.Snapshot{fixtureSnapshot(), {}, {Tasks: fixtureSnapshot().Tasks[5:]}} {
 			app.snapshot = snapshot
 			preview := presentTray(snapshot)
-			tt := ui.NewTester(app.trayView, trayWidth, preview.height())
+			tt := ui.NewTester(app.trayView, trayWidth, float32(preview.height()))
 			tt.SetDark(dark)
 			tt.SetVibrancy(true)
 			if alpha := tt.Image().RGBAAt(4, 40).A; alpha < 240 {

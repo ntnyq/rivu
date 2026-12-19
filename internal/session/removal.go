@@ -2,6 +2,7 @@ package session
 
 import (
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -17,7 +18,9 @@ func (m *Manager) finishRemoval(i int) error {
 	}
 	if r.Trash {
 		if m.trash == nil {
-			return problem.Message(problem.Conflict, locales.Messages.FilesTrashUnavailable, nil)
+			return problem.Message(problem.Conflict, func(msgs locales.Messages) string {
+				return msgs.FilesTrashUnavailable(msgs.FilesTrashName(runtime.GOOS))
+			}, nil)
 		}
 		if err := files.ValidateDestination(r.Destination); err != nil {
 			return err
@@ -39,7 +42,7 @@ func (m *Manager) finishRemoval(i int) error {
 				}
 			}
 			if shared {
-				return problem.Message(problem.Conflict, locales.Messages.FilesShared, nil)
+				return problem.Message(problem.Conflict, func(msgs locales.Messages) string { return msgs.FilesShared(msgs.FilesTrashName(runtime.GOOS)) }, nil)
 			}
 			identities, err := files.InspectExisting(r.Destination, []string{f.Path}, true)
 			if err != nil {

@@ -24,7 +24,7 @@ hero:
 
 features:
   - title: 融入你的桌面
-    details: 原生窗口、浅色与深色外观、键盘快捷键和菜单栏面板。
+    details: 原生窗口、浅色与深色外观、键盘快捷键和菜单栏或系统托盘操作。
     link: /zh/guide/settings
   - title: 只下载所需文件
     details: 预览种子或磁力链接，选择文件与优先级，再开始传输。
@@ -54,7 +54,7 @@ features:
 
 ## 关闭窗口，继续下载
 
-让传输留在后台，通过菜单栏查看速度与任务进度，随时暂停、切换限速或添加下载。退出应用会保存会话并停止传输。
+通过 macOS 菜单栏或 Windows、Linux 系统托盘暂停传输、切换限速或添加下载。退出应用会保存会话并停止传输。
 
 <p align="center">
   <img src="/images/menu-bar.png" alt="Rivu 菜单栏面板与快捷操作" width="360">
@@ -64,12 +64,12 @@ features:
 
 1. **添加来源**：打开种子文件或粘贴磁力链接。
 2. **选择内容**：预览文件，设置优先级与保存位置。
-3. **开始传输**：在主窗口或菜单栏查看进度。
+3. **开始传输**：在主窗口查看进度。
 
 [阅读快速开始 →](guide/getting-started.md)
 
 ::: info 当前版本
-Rivu 支持 macOS 12 及以上版本、Windows 10 / 11 和 Linux。从 [GitHub Releases](https://github.com/ntnyq/rivu/releases) 下载对应系统的安装包，也可从源码构建。安装方法与 Linux 依赖见[快速开始](guide/getting-started.md)。新版发行构建支持从 GitHub Releases 获取签名更新；Apple Developer ID 签名与公证仍在准备中。
+Rivu 支持 macOS 13 及以上版本、Windows 10 / 11 和 Linux。从 [GitHub Releases](https://github.com/ntnyq/rivu/releases) 下载对应系统的安装包，也可从源码构建。安装方法与 Linux 依赖见[快速开始](guide/getting-started.md)。新版发行构建支持从 GitHub Releases 获取签名更新；Apple Developer ID 签名与公证仍在准备中。
 :::
 
 ## 使用你熟悉的语言

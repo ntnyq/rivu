@@ -1,6 +1,6 @@
 # Settings & shortcuts
 
-Press **⌘,** to open Settings. Save your changes to apply them.
+Press **⌘,** on macOS or **Ctrl+,** on Windows and Linux to open Settings. Save your changes to apply them.
 
 ## Appearance and language
 
@@ -12,7 +12,7 @@ Language follows your system preferences by default, with English as the fallbac
 
 Choose a default destination, concurrent-download count, normal and temporary bandwidth limits, and default seeding policy in **Downloads & Seeding**.
 
-The initial destination is `~/Downloads/Rivu`. You can choose a different destination for each new task. Setting a new default does not relocate existing downloads; use [Change Location](troubleshooting.md#the-download-directory-has-changed) for those.
+The initial destination is the `Rivu` subfolder of your system’s Downloads folder. You can choose a different destination for each new task. Setting a new default does not relocate existing downloads; use [Change Location](troubleshooting.md#the-download-directory-has-changed) for those.
 
 See [managing transfers](managing-transfers.md) for limits and seeding behavior, and [automation](automation.md) for schedules and watched folders.
 
@@ -38,16 +38,14 @@ Use an installed app in a writable location: on macOS, copy Rivu to Applications
 
 ## Keyboard shortcuts
 
-The shortcuts below use macOS notation. On Windows and Linux, use **Ctrl** in place of **⌘**.
-
-| Shortcut | Action                   |
-| -------- | ------------------------ |
-| ⌘N       | Add a download           |
-| ⌘O       | Choose a torrent file    |
-| ⌘1       | Open the main window     |
-| ⌘K       | Open the command palette |
-| ⌘,       | Open Settings            |
-| ⌘Q       | Save and quit Rivu       |
+| macOS | Windows / Linux | Action                   |
+| ----- | --------------- | ------------------------ |
+| ⌘N    | Ctrl+N          | Add a download           |
+| ⌘O    | Ctrl+O          | Choose a torrent file    |
+| ⌘1    | Ctrl+1          | Open the main window     |
+| ⌘K    | Ctrl+K          | Open the command palette |
+| ⌘,    | Ctrl+,          | Open Settings            |
+| ⌘Q    | Ctrl+Q          | Save and quit Rivu       |
 
 Type part of a command name in the palette to find it, use the up and down arrow keys to select a result, and press Enter to run it. Escape closes the palette. Commands with shortcuts show them next to their names. Pause-all, batch-resume, and speed-limit commands are also available in the **Transfers** menu.
 

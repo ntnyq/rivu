@@ -15,8 +15,9 @@ import (
 )
 
 type releaseConfig struct {
-	Version string `json:"version"`
-	Updates struct {
+	Identifier string `json:"identifier"`
+	Version    string `json:"version"`
+	Updates    struct {
 		GitHub    string `json:"github"`
 		TagPrefix string `json:"tagPrefix"`
 		PublicKey string `json:"publicKey"`
@@ -25,11 +26,12 @@ type releaseConfig struct {
 }
 
 type updateManifest struct {
-	Version   string            `json:"version"`
-	URL       string            `json:"url"`
-	Size      int64             `json:"size"`
-	Signature string            `json:"signature"`
-	Deltas    []json.RawMessage `json:"deltas"`
+	Version    string            `json:"version"`
+	URL        string            `json:"url"`
+	Size       int64             `json:"size"`
+	Signature  string            `json:"signature"`
+	Signature2 string            `json:"signature2"`
+	Deltas     []json.RawMessage `json:"deltas"`
 }
 
 func main() {
@@ -111,10 +113,16 @@ func collectAssets(config releaseConfig, target, source, out string) error {
 	if size <= 0 || size != manifest.Size {
 		return fmt.Errorf("%s: archive size %d does not match manifest size %d", archiveName, size, manifest.Size)
 	}
-	// MyGo signs the archive's SHA-256 digest with Ed25519.
+	// Older clients verify the digest alone. MyGo 1.0 also binds the archive
+	// to the application, target and version (internal/update.File.Statement).
 	signature, err := base64.StdEncoding.DecodeString(manifest.Signature)
 	if err != nil || !ed25519.Verify(publicKey, digest.Sum(nil), signature) {
 		return fmt.Errorf("%s: invalid update signature", archiveName)
+	}
+	statement := fmt.Appendf(nil, "mygo-update-file-2\napp %s\nkind archive\ntarget %s\nversion %s\nfrom \nsha256 %x\n", config.Identifier, target, config.Version, digest.Sum(nil))
+	signature2, err := base64.StdEncoding.DecodeString(manifest.Signature2)
+	if config.Identifier == "" || err != nil || !ed25519.Verify(publicKey, statement, signature2) {
+		return fmt.Errorf("%s: invalid update signature2", archiveName)
 	}
 	names := append(installers, archiveName, manifestName)
 	for _, name := range names {

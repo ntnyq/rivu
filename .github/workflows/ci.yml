@@ -70,5 +70,7 @@ jobs:
           cache: true
       - name: Verify native storage, session and networking
         run: go test ./internal/files ./internal/config ./internal/storage ./internal/session ./internal/torrent ./internal/netproxy ./internal/updater
+      - name: Verify desktop menus, settings and translations
+        run: go test ./internal/app ./locales -run 'TestDesktop|TestPlatform|TestNativeTitleBarContentBounds'
       - name: Verify local swarm transfers
         run: go test -tags integration ./internal/torrent -count=1 -timeout=60s

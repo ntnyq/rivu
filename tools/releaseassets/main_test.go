@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -76,6 +77,12 @@ func TestRejectInvalidRelease(t *testing.T) {
 		{"unsigned", func(t *testing.T, _ *releaseConfig, source string) {
 			changeManifest(t, source, func(m *updateManifest) { m.Signature = "" })
 		}, "invalid update signature"},
+		{"missing signature2", func(t *testing.T, _ *releaseConfig, source string) {
+			changeManifest(t, source, func(m *updateManifest) { m.Signature2 = "" })
+		}, "invalid update signature2"},
+		{"wrong application", func(_ *testing.T, config *releaseConfig, _ string) {
+			config.Identifier = "com.example.other"
+		}, "invalid update signature2"},
 		{"unexpected deltas", func(t *testing.T, _ *releaseConfig, source string) {
 			changeManifest(t, source, func(m *updateManifest) { m.Deltas = []json.RawMessage{json.RawMessage(`{}`)} })
 		}, "unsupported deltas"},
@@ -103,7 +110,7 @@ func releaseFixture(t *testing.T, target string) (releaseConfig, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	config := releaseConfig{Version: "0.0.2"}
+	config := releaseConfig{Identifier: "com.ntnyq.rivu", Version: "0.0.2"}
 	config.Updates.GitHub = "ntnyq/rivu"
 	config.Updates.TagPrefix = "v"
 	config.Updates.PublicKey = base64.StdEncoding.EncodeToString(publicKey)
@@ -111,11 +118,13 @@ func releaseFixture(t *testing.T, target string) (releaseConfig, string) {
 	source := t.TempDir()
 	archive := []byte("archive")
 	digest := sha256.Sum256(archive)
+	statement := fmt.Appendf(nil, "mygo-update-file-2\napp com.ntnyq.rivu\nkind archive\ntarget %s\nversion 0.0.2\nfrom \nsha256 %x\n", target, digest)
 	manifest := updateManifest{
-		Version:   config.Version,
-		URL:       "https://github.com/ntnyq/rivu/releases/download/v0.0.2/rivu-0.0.2-" + target + ".tar.gz",
-		Size:      int64(len(archive)),
-		Signature: base64.StdEncoding.EncodeToString(ed25519.Sign(privateKey, digest[:])),
+		Signature2: base64.StdEncoding.EncodeToString(ed25519.Sign(privateKey, statement)),
+		Version:    config.Version,
+		URL:        "https://github.com/ntnyq/rivu/releases/download/v0.0.2/rivu-0.0.2-" + target + ".tar.gz",
+		Size:       int64(len(archive)),
+		Signature:  base64.StdEncoding.EncodeToString(ed25519.Sign(privateKey, digest[:])),
 	}
 	manifestJSON, err := json.Marshal(manifest)
 	if err != nil {

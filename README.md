@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/macOS-12%2B-111827?logo=apple" alt="macOS 12 or later">
+  <img src="https://img.shields.io/badge/macOS-13%2B-111827?logo=apple" alt="macOS 13 or later">
   <img src="https://img.shields.io/badge/Windows-10%2F11-0078D4" alt="Windows 10 / 11">
-  <img src="https://img.shields.io/badge/Linux-GTK%203-FCC624?logo=linux" alt="Linux with GTK 3">
+  <img src="https://img.shields.io/badge/Linux-GTK%204.14%2B-FCC624?logo=linux" alt="Linux with GTK 4.14 or later">
   <img src="https://img.shields.io/badge/status-in%20development-2563eb" alt="In development">
 </p>
 
@@ -37,11 +37,11 @@
 - **Choose when to seed.** Stop on completion, at a share-ratio target, or after a seeding-time limit; keep seeding without a ratio limit if you prefer.
 - **Automate the routine.** Schedule daily speed limits and import torrents from a watched folder.
 
-Removing a task keeps its files by default. Moving downloaded files to Trash is a separate choice.
+Removing a task keeps its files by default. Moving downloaded files to Trash or the Recycle Bin is a separate choice.
 
 ## Close the window. Keep downloading.
 
-Rivu stays available in the menu bar or system tray while transfers run in the background. Check progress, pause the queue, switch speed limits, or add a download without reopening the main window.
+Rivu stays available in the menu bar or system tray while transfers run in the background. Pause the queue, switch speed limits, or add a download without reopening the main window.
 
 <p align="center">
   <img src="docs/images/menu-bar.png" alt="Rivu menu bar panel with active transfers and quick controls" width="360">
@@ -61,13 +61,13 @@ Rivu supports **macOS, Windows, and Linux** and is in active development. Downlo
 
 | System          | Release package                            | Installation                                                                                      |
 | --------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| macOS 12+       | Universal `.dmg` (Apple Silicon and Intel) | Open it and drag **Rivu.app** to **Applications**.                                                |
+| macOS 13+       | Universal `.dmg` (Apple Silicon and Intel) | Open it and drag **Rivu.app** to **Applications**.                                                |
 | Windows 10 / 11 | x64 `Setup .exe`                           | Run the installer.                                                                                |
 | Linux           | x64 `.deb` or `.tar.gz` with `install.sh`  | Install the DEB, or download the archive and script into the same folder and run `sh install.sh`. |
 
 Current macOS downloads do not have Apple Developer ID signing or Apple notarization. If macOS blocks the first launch, follow [Open Rivu when macOS blocks it](https://rivu.ntnyq.dev/guide/getting-started.html#open-rivu-when-macos-blocks-it). New release builds support signed updates from GitHub Releases; see [update settings](https://rivu.ntnyq.dev/guide/settings.html#updates).
 
-The project pins **MyGo v0.11.1** and its CLI tool in `go.mod`; no separate MyGo installation is needed.
+The project pins **MyGo v1.0.0-beta.14** and its CLI tool in `go.mod`; no separate MyGo installation is needed.
 
 To build from source, install Go 1.27.5 or later on your system and run:
 

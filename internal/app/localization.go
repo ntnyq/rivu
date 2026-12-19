@@ -51,7 +51,7 @@ func (a *application) refreshLanguage() {
 			w.win.SetTitle(locales.SettingsTitle())
 		}
 		w.dispatch(func() {
-			w.loginStatus = locales.SettingsLoginStatusDetails(mygo.App.OpenAtLogin())
+			w.loginStatus = loginStatus()
 		})
 	}
 	if d := a.add; d != nil && !d.closed {

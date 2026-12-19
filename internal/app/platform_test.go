@@ -2,6 +2,8 @@ package app
 
 import (
 	"path/filepath"
+	"runtime"
+	"slices"
 	"testing"
 
 	"github.com/egoist/mygo"
@@ -39,6 +41,11 @@ func TestPlatformMenusAndBackgroundPolicy(t *testing.T) {
 				t.Fatal("macOS menu changed")
 			}
 		} else {
+			for _, entry := range items[len(items)-1].Submenu {
+				if entry.Role == mygo.RoleFront || entry.Role == mygo.RoleZoom && entry.Label != locales.MenuMaximizeRestore() {
+					t.Errorf("%s: unexpected window action %q", goos, entry.Label)
+				}
+			}
 			if items[0].Role == mygo.RoleAppMenu {
 				t.Fatal("application commands hidden by a macOS-only menu")
 			}
@@ -83,7 +90,7 @@ func TestNativeTitleBarContentBounds(t *testing.T) {
 					w := newWindow(store)
 					w.snapshot = fixtureSnapshot()
 					w.sidebarHidden = collapsed
-					tt := ui.NewTester(w.view, width, 560)
+					tt := ui.NewTester(w.view, float32(width), 560)
 					// Default native decorations live outside the content area, on either side.
 					tt.SetTitleBar(ui.TitleBar{})
 					tt.Frame()
@@ -102,5 +109,170 @@ func TestNativeTitleBarContentBounds(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestDesktopTransferActions(t *testing.T) {
+	useTestLanguage(t, "zh-Hans")
+	store, err := config.Open(filepath.Join(t.TempDir(), "settings.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := newWindow(store)
+	w.snapshot = fixtureSnapshot()
+	tt := ui.NewTester(w.view, 1180, 760)
+	name := w.snapshot.Tasks[0].Source.Name
+	if err := tt.Click(name); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.ids(); !slices.Equal(got, []string{"1"}) {
+		t.Fatalf("selection: %v", got)
+	}
+	if err := tt.RightClick(name); err != nil {
+		t.Fatal(err)
+	}
+	label := locales.FilesReveal(runtime.GOOS)
+	if !slices.Contains(tt.Menu(), label) {
+		t.Fatalf("missing %q in %v", label, tt.Menu())
+	}
+	tt.CloseMenu()
+	if err := tt.Click(locales.TransferToggleDetails()); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := tt.Find(label); !ok {
+		t.Fatalf("missing inspector action %q", label)
+	}
+	if err := tt.Click(locales.TransferRemoveSelected()); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := tt.Find(locales.RemovalTrashFiles(locales.FilesTrashName(runtime.GOOS))); !ok {
+		t.Error("missing removal option")
+	}
+	tt.Key(0, ui.KeyEscape)
+	if w.removeOpen.Get() {
+		t.Error("removal dialog did not close")
+	}
+}
+
+func TestDesktopSettings(t *testing.T) {
+	for _, code := range locales.Catalog.Languages() {
+		t.Run(code, func(t *testing.T) {
+			useTestLanguage(t, code)
+			store, err := config.Open(filepath.Join(t.TempDir(), "settings.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, goos := range []string{"darwin", "windows", "linux"} {
+				w := newSettingsWindow(store)
+				w.settings.Tray = false
+				w.settings.Login = true
+				w.settings.BackgroundLogin = false
+				tt := ui.NewTester(func() { w.settingsViewFor(goos) }, 640, 520)
+				tt.Frame()
+				if _, ok := tt.Find(locales.SettingsTray(goos)); !ok || !tt.HasText(locales.SettingsTrayHint(goos)) || !tt.HasText(locales.SettingsBackgroundHint(goos)) {
+					t.Errorf("%s: missing tray settings", goos)
+				}
+				if err := tt.Click(locales.SettingsLoginBackground()); err != nil {
+					t.Fatal(err)
+				}
+				if w.settings.BackgroundLogin != (goos == "darwin") {
+					t.Errorf("%s: background login without tray = %t", goos, w.settings.BackgroundLogin)
+				}
+				if err := tt.Click(locales.SettingsTray(goos)); err != nil {
+					t.Fatal(err)
+				}
+				if !w.settings.Tray {
+					t.Errorf("%s: tray preference did not change", goos)
+				}
+				if goos != "darwin" {
+					if err := tt.Click(locales.SettingsLoginBackground()); err != nil {
+						t.Fatal(err)
+					}
+					if !w.settings.BackgroundLogin {
+						t.Errorf("%s: background login unavailable with tray enabled", goos)
+					}
+				}
+				if err := tt.Click(locales.SettingsNotifications()); err != nil {
+					t.Fatal(err)
+				}
+				if !tt.HasText(locales.SettingsNotificationsHint(goos)) {
+					t.Errorf("%s: missing notification settings", goos)
+				}
+			}
+		})
+	}
+}
+
+func TestDesktopSearchSurvivesSnapshot(t *testing.T) {
+	useTestLanguage(t, "en")
+	store, err := config.Open(filepath.Join(t.TempDir(), "settings.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := newWindow(store)
+	w.snapshot = fixtureSnapshot()
+	tt := ui.NewTester(w.view, 1180, 760)
+	if err := tt.Click(locales.TransferSearch()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("Ub")
+	w.dispatch(func() { w.snapshot.Tasks[0].Done = 0 })
+	tt.Frame()
+	tt.Type("untu")
+	if w.search.Get() != "Ubuntu" || !tt.Focused(locales.TransferSearch()) || !tt.HasText(taskPercent(w.snapshot.Tasks[0])) || tt.HasText(w.snapshot.Tasks[1].Source.Name) {
+		t.Errorf("snapshot lost search or current progress, search=%q", w.search.Get())
+	}
+}
+
+func TestDesktopSelectionAndRemovalConsent(t *testing.T) {
+	useTestLanguage(t, "en")
+	store, err := config.Open(filepath.Join(t.TempDir(), "settings.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := newWindow(store)
+	w.snapshot = fixtureSnapshot()
+	tt := ui.NewTester(w.view, 1180, 760)
+	tt.Frame()
+	clickRow := func(index int, mods ui.Modifiers) {
+		t.Helper()
+		name := w.snapshot.Tasks[index].Source.Name
+		bounds, ok := tt.Find(name)
+		if !ok {
+			t.Fatalf("missing task %q", name)
+		}
+		point := ui.Point{X: bounds.X + 5, Y: bounds.Y + 5}
+		tt.Press(point, mods)
+		tt.Release(point)
+		tt.Frame()
+	}
+	clickRow(0, 0)
+	clickRow(2, ui.Shift)
+	if got := w.ids(); !slices.Equal(got, []string{"1", "2", "3"}) {
+		t.Fatalf("range selection = %v", got)
+	}
+	clickRow(1, ui.Cmd)
+	if got := w.ids(); !slices.Equal(got, []string{"1", "3"}) {
+		t.Fatalf("selection after toggling the middle row = %v", got)
+	}
+
+	trash := locales.RemovalTrashFiles(locales.FilesTrashName(runtime.GOOS))
+	for range 2 {
+		if err := tt.Click(locales.TransferRemoveSelected()); err != nil {
+			t.Fatal(err)
+		}
+		if tt.Checked(trash) {
+			t.Fatal("file removal must require consent each time the dialog opens")
+		}
+		if err := tt.Click(trash); err != nil {
+			t.Fatal(err)
+		}
+		w.dispatch(func() { w.snapshot.Tasks[0].DownRate++ })
+		tt.Frame()
+		if !tt.Checked(trash) {
+			t.Fatal("transfer update reset the open dialog")
+		}
+		tt.Key(0, ui.KeyEscape)
+		tt.Frame()
 	}
 }

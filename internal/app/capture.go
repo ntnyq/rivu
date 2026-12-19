@@ -3,6 +3,7 @@ package app
 import (
 	"log/slog"
 	"os"
+	"runtime"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -45,19 +46,19 @@ func (w *mainWindow) captureIfRequested() {
 				target = settings.win
 			})
 			time.Sleep(500 * time.Millisecond)
-		}
-		if os.Getenv("RIVU_CAPTURE_SURFACE") == "tray" {
+		case "tray":
 			mygo.RunOnMain(func() {
 				target = nil
-				if w.app.tray != nil {
+				if runtime.GOOS != "linux" && w.app.tray != nil {
 					if w.app.panel == nil {
-						w.app.togglePanel()
+						// Keep the panel open if focus changes during capture.
+						w.app.openPanel(false)
 					}
 					target = w.app.panel
 				}
 			})
 			if target == nil {
-				slog.Error("tray capture requires the menu bar icon to be enabled")
+				slog.Error("tray capture requires a tray icon with flyout support")
 				mygo.App.Exit(1)
 				return
 			}

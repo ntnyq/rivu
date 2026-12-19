@@ -6,23 +6,20 @@ import (
 	"github.com/ntnyq/rivu/locales"
 )
 
-func (w *mainWindow) palette(c *ui.Context) {
-	state := &w.commandPalette
+func (w *mainWindow) palette() {
+	state := w.commandPalette
 	var items []uicommand.Item
-	if state.Open {
-		state.Label = locales.MenuCommandPalette()
-		state.Placeholder = locales.PaletteSearchPlaceholder()
-		state.EmptyText = locales.PaletteNoMatches()
-		if w.app != nil {
-			for _, cmd := range w.app.commands() {
-				items = append(items, uicommand.Item{
-					ID: cmd.id, Title: cmd.label,
-					Shortcut: uicommand.Shortcut{Mods: ui.Cmd, Key: cmd.key},
-				})
-			}
+
+	state.Label = locales.MenuCommandPalette()
+	state.Placeholder = locales.PaletteSearchPlaceholder()
+	state.EmptyText = locales.PaletteNoMatches()
+	if w.app != nil {
+		for _, cmd := range w.app.commands() {
+			items = append(items, uicommand.Item{
+				ID: cmd.id, Title: cmd.label,
+				Shortcut: uicommand.Shortcut{Mods: ui.Cmd, Key: cmd.key},
+			})
 		}
 	}
-	if id, chosen := uicommand.Palette(c, state, items); chosen {
-		w.app.command(id)
-	}
+	uicommand.Palette(state, items, func(id string) { w.app.command(id) })
 }
