@@ -57,6 +57,8 @@ Each target also includes `rivu-<version>-<target>.tar.gz` and `update-<target>.
 
 ### Resume an interrupted draft upload
 
+After creating a draft or uploading assets, the script checks the corresponding GitHub list immediately. If entries are missing, it retries the read after 1, 2, 4, 8 and 16 seconds without repeating the write. Conflicting drafts or asset digests stop the job immediately.
+
 If the tag was pushed before an upload failed, rerun the failed `release` job from the original workflow run. The job reuses the original builds, verifies that the existing tag matches the prepared commit, and checks the draft's SHA-256 digests before uploading missing assets. Resolve any conflicting assets or an already published release before proceeding. [GitHub job reruns](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
 
 For manual recovery, download the verified `release-v<version>-attempt-<number>` artifact from the original run. Earlier runs named it `release-v<version>`. Verify `SHA256SUMS` from inside the extracted directory, check out the existing tag, and confirm that the artifact notes match the tag's changelog entry. From that checkout, run `go run ./tools/releaseassets -target <target> -source <artifact-directory>` for each of the three targets above to verify the signatures. Use the verified notes and assets to create or complete the draft for the existing tag. Compare the SHA-256 digests of all existing attachments with the original artifact before uploading missing files.

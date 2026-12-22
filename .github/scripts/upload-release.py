@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 
@@ -16,6 +17,18 @@ def list_all(endpoint):
         for page in json.loads(gh("api", "--paginate", "--slurp", f"{endpoint}?per_page=100"))
         for item in page
     ]
+
+
+def wait_until_visible(read, description):
+    # GitHub list responses can lag behind successful creates and uploads.
+    for delay in (0, 1, 2, 4, 8, 16):
+        if delay:
+            print(f"{description} not visible yet, retrying in {delay}s", flush=True)
+            time.sleep(delay)
+        result = read()
+        if result:
+            return result
+    raise SystemExit(f"{description} not visible after 6 checks.")
 
 
 def find_release(endpoint, tag):
@@ -55,8 +68,8 @@ def main(tag, directory):
     release = find_release(endpoint, tag)
     if release is None:
         gh("release", "create", tag, "--verify-tag", "--draft", "--title", tag, "--notes-file", str(notes))
-        release = find_release(endpoint, tag)
-    if release is None or not release["draft"] or release["prerelease"]:
+        release = wait_until_visible(lambda: find_release(endpoint, tag), f"Draft for {tag}")
+    if not release["draft"] or release["prerelease"]:
         raise SystemExit(f"Expected a stable draft release for {tag}.")
     if release["name"] != tag or (release.get("body") or "").rstrip() != notes.read_text(encoding="utf-8").rstrip():
         raise SystemExit(f"The existing draft's title or notes differ from the prepared release for {tag}.")
@@ -66,8 +79,7 @@ def main(tag, directory):
         gh("api", "--method", "DELETE", f"{endpoint}/assets/{asset_id}")
     if missing:
         gh("release", "upload", tag, *(str(directory / name) for name in missing))
-    if check_assets(assets, expected) != ([], []):
-        raise SystemExit(f"Release asset verification is incomplete for {tag}.")
+    wait_until_visible(lambda: check_assets(assets, expected) == ([], []), f"Complete asset list for {tag}")
 
 
 if __name__ == "__main__":

@@ -30,6 +30,8 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      - name: Test draft release uploads
+        run: python3 -B .github/scripts/test_upload_release.py
       - name: Verify formatting
         run: test -z "$(gofmt -l .)"
       - name: Test with race detector
