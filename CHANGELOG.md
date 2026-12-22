@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.7 (2026-12-22)
+
+- fix: build universal macOS packages by default (f22ede7)
+
+[Full Changelog](https://github.com/ntnyq/rivu/compare/v0.0.6...v0.0.7)
+
 ## 0.0.6 (2026-12-19)
 
 - feat: adopt MyGo native desktop improvements (a3e0222)
