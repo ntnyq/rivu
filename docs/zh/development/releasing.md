@@ -73,6 +73,8 @@ macOS 签名和 DMG 创建需要 Mac。Windows 安装程序在 Windows 上构建
 
 `mygo.json` 已配置 `updates.github=ntnyq/rivu`、`tagPrefix=v` 与验证公钥。固定版本的 MyGo 构建会嵌入对应平台的 `https://github.com/ntnyq/rivu/releases/latest/download/update-<target>.json` 更新源。macOS 通用包在 Apple Silicon 与 Intel 上都使用 `darwin-universal`。当前采用完整签名更新包（`deltas=0`），构建时不需要下载历史版本。
 
+上传 macOS 产物前，工作流对 DMG 安装包和签名更新包中的 `Rivu.app/Contents/MacOS/Rivu` 分别运行 `lipo -verify_arch`，逐一检查 arm64 和 x86_64。任一包缺少任一架构都会阻止发布。
+
 仓库 Actions Secret **`MYGO_UPDATER_PRIVATE_KEY`** 必须包含匹配的私钥。工作流在准备发布前检查该密钥是否存在，仅向此检查和打包步骤提供私钥。`tools/releaseassets` 使用已提交的公钥验证两份 Ed25519 签名。旧版签名覆盖更新包摘要，MyGo 1.0 的 `signature2` 还包含应用标识、目标平台和版本。收集文件前和汇总产物后都会验证两份签名。缺少签名产物会阻止发布，`SHA256SUMS` 本身不能代替更新签名。
 
 新 fork 应使用 `go tool mygo keygen` 生成专属密钥，修改 `updates.github`、`updates.publicKey` 和 `tools/releaseassets` 中的仓库地址校验，再将私钥放入该 fork 的 Actions Secret。请在 Git 外备份私钥；已发布的应用只信任内置公钥，不要随意重新生成或替换密钥。禁止将 `mygo-update.key` 提交到 Git 或放入工作流产物。

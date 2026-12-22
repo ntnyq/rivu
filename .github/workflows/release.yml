@@ -173,6 +173,35 @@ jobs:
         env:
           BUILD_TARGET: ${{ matrix.target }}
         run: go run ./tools/releaseassets -target "$BUILD_TARGET"
+      - name: Verify universal macOS binaries before upload
+        if: matrix.target == 'darwin-universal'
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          package="build/release/rivu-$RELEASE_VERSION"
+          binary="Rivu.app/Contents/MacOS/Rivu"
+          work=$(mktemp -d)
+          cleanup() {
+            if [[ -d "$work/dmg" ]]; then
+              hdiutil detach "$work/dmg"
+            fi
+            rm -f "$work/Rivu"
+            rmdir "$work"
+          }
+          trap cleanup EXIT
+
+          verify_archs() {
+            for arch in arm64 x86_64; do
+              echo "Checking $arch in $1"
+              lipo "$1" -verify_arch "$arch"
+            done
+          }
+
+          tar -xOzf "$package-darwin-universal.tar.gz" "$binary" > "$work/Rivu"
+          verify_archs "$work/Rivu"
+
+          hdiutil attach -readonly -nobrowse -mountpoint "$work/dmg" "$package.dmg"
+          verify_archs "$work/dmg/$binary"
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: release-package-${{ matrix.target }}
