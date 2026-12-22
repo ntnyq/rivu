@@ -7,7 +7,11 @@ run:
 	go run .
 
 build:
+ifeq ($(shell go env GOHOSTOS),darwin)
+	go tool mygo build -platform darwin/universal
+else
 	go tool mygo build
+endif
 
 test:
 	go test ./...
